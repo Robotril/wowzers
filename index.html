@@ -1119,16 +1119,18 @@ window.__boot = function () {
     x.putImageData(img, 0, 0); const t = new T.CanvasTexture(c), b = o.tex.classic; t.flipY = b.flipY; t.wrapS = b.wrapS; t.wrapT = b.wrapT; t.anisotropy = b.anisotropy; return o.tex[of] = t;
   }
   // where hats sit: [height above the head joint, forward, size, tilt back]
-  const HATS = { "shark:hat": [.42, 0, 1, 0], "shark:junk": [.5, -.1, 1.1, 0], "pine:tux": [1.12, 0, .85, 0], "pine:captain": [1.26, 0, 1.05, 0], "fish:scuba": [.5, 0, .92, -.12], "fish:junk": [.6, -.1, 1.05, 0] };
+  const HATS = { "shark:hat": [.6, .06, 1.02, .05], "shark:junk": [.5, -.1, 1.1, 0], "pine:tux": [1.12, 0, .85, 0], "pine:captain": [1.26, 0, 1.05, 0], "fish:scuba": [.52, 0, 1, 0], "fish:junk": [.6, -.1, 1.05, 0] };
   function dressSkin(k, o, of) {
     o.mat.map = dyed(k, o, of); if (o.hat) { o.hat.parent.remove(o.hat); o.hat = null; }
     const at = HATS[k + ":" + of]; if (!at) return; const g = new T.Group(), id = k + ":" + of, H = o.B.Head; o.hat = g;
-    if (id === "shark:hat") { const hm = new T.MeshPhongMaterial({ color: 0xe9d9a8, shininess: 6, side: T.DoubleSide }); mesh(lathe([[.7, -.1], [.64, -.03], [.46, .02], [.42, .28], [.2, .34], [0, .35]], 28), hm, 0, 0, 0, g); mesh(lathe([[.462, .03], [.45, .1], [.445, .13]], 28), 0xd64545, 0, 0, 0, g); }
+    if (id === "shark:hat") { const hm = new T.MeshPhongMaterial({ color: 0xe9d9a8, shininess: 6, side: T.DoubleSide }); // the brim clears the brow and the crown is tall enough for the fin
+      mesh(lathe([[.72, -.07], [.65, -.03], [.47, 0], [.43, .3], [.3, .35], [0, .36]], 32), hm, 0, 0, 0, g).scale.x = .92; mesh(lathe([[.476, .01], [.468, .06], [.458, .13]], 32), 0xd64545, 0, 0, 0, g).scale.x = .92; }
     if (/junk/.test(id)) headdress(g, 0, 0, 1);
     if (id === "pine:tux") { mesh(lathe([[.52, 0], [.54, .02], [.54, .06], [.36, .08], [.34, .6], [.36, .66], [0, .67]], 28), new T.MeshPhongMaterial({ color: 0x141418, shininess: 50, side: T.DoubleSide }), 0, 0, 0, g); mesh(lathe([[.372, .09], [.366, .2]], 28), 0xd23b4b, 0, 0, 0, g); }
     if (id === "pine:captain") { const hm = gloss(0x16161a, 20); mesh(lathe([[.78, 0], [.75, .06], [.46, .08], [.42, .3], [.2, .36], [0, .37]], 3), hm, 0, 0, 0, g).rotation.y = Math.PI / 6; mesh(new T.TorusGeometry(.65, .025, 6, 3), gloss(0xe0b23c, 90), 0, .1, 0, g).rotation.set(PI2, 0, Math.PI / 6); }
-    if (id === "fish:scuba") { const st = mesh(new T.TorusGeometry(.6, .04, 8, 30), 0x1a1a1e, 0, 0, .05, g); st.rotation.x = PI2; const gl = new T.MeshPhongMaterial({ color: 0x9fe8ff, transparent: true, opacity: .6, shininess: 120 });
-      mesh(flat(roundRect(.82, .36, .14), .08, .03), 0x1a1a1e, 0, .02, -.52, g); for (const x of [-1, 1]) mesh(flat(roundRect(.32, .24, .09), .05, .02), gl, x * .19, .02, -.6, g); }
+    if (id === "fish:scuba") { const st = mesh(new T.TorusGeometry(.6, .04, 8, 30), 0x1a1a1e, 0, 0, .11, g); st.rotation.x = PI2; st.scale.set(.69, .73, 1);   // the strap hugs the hair
+      const gl = new T.MeshPhongMaterial({ color: 0x9fe8ff, transparent: true, opacity: .6, shininess: 120 });
+      mesh(flat(roundRect(.82, .36, .14), .08, .03), 0x1a1a1e, 0, .02, -.36, g); for (const x of [-1, 1]) mesh(flat(roundRect(.32, .24, .09), .05, .02), gl, x * .19, .02, -.44, g); }
     // hang the hat on the head bone, undoing the bone's own sculpted angle, scale and the way the model faces
     const u = H.userData, inv = u.q0.clone().invert(), f = 1 / o.K; g.quaternion.copy(inv).multiply(Y180).multiply(sq1.setFromAxisAngle(sv.set(1, 0, 0), at[3])); g.scale.setScalar(at[2] * f);
     g.position.set(0, at[0] * f, at[1] * f).applyQuaternion(inv); g.traverse(q => { if (q.isMesh) q.castShadow = true; }); H.add(g);

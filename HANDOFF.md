@@ -3,6 +3,7 @@
 A Bahamas-themed 3D endless runner that plays in the browser. No build step: open `index.html` through any web server and it runs.
 
 - **Play (Cloudflare):** https://island-dash.potcake.workers.dev
+- **The version before the coin shop and Godot (kept as a fallback):** https://island-dash-original.potcake.workers.dev, commit `aa62ed9`. It has its own worker and its own file store (`island-dash-original-static`), so publishing never touches it.
 - **Play (GitHub Pages):** https://robotril.github.io/wowzers/
 - **Code:** `Robotril/wowzers`, branch `main`
 
