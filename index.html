@@ -587,9 +587,14 @@ window.__boot = function () {
        c += (texture2D(t, vUv + dir * 1.385).rgb + texture2D(t, vUv - dir * 1.385).rgb) * .316;
        c += (texture2D(t, vUv + dir * 3.231).rgb + texture2D(t, vUv - dir * 3.231).rgb) * .07;
        gl_FragColor = vec4(c, 1.0); }`);
-  const gradeMat = fsMat({ t: { value: null }, b: { value: null }, str: { value: .32 }, sat: { value: 1.12 }, con: { value: 1.06 }, warm: { value: .5 }, vig: { value: .32 } },
-    `uniform sampler2D t, b; uniform float str, sat, con, warm, vig; varying vec2 vUv;
-     void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * str;
+  const gradeMat = fsMat({ t: { value: null }, b: { value: null }, str: { value: .32 }, sat: { value: 1.12 }, con: { value: 1.06 }, warm: { value: .5 }, vig: { value: .32 }, sunP: { value: new T.Vector3() }, mb: { value: 0 } },
+    `uniform sampler2D t, b; uniform float str, sat, con, warm, vig, mb; uniform vec3 sunP; varying vec2 vUv;
+     void main(){ vec3 c = texture2D(t, vUv).rgb;
+       vec2 q = vUv - vec2(.5, .52); float e = smoothstep(.3, .72, length(q)) * mb;      // speed blur: only near the edges, the runner stays sharp
+       if (e > .001) { for (int i = 1; i < 5; i++) c += texture2D(t, vUv - q * e * float(i)).rgb; c *= .2; }
+       c += texture2D(b, vUv).rgb * str;
+       if (sunP.z > .01) { vec2 st = (sunP.xy - vUv) * .11, u = vUv; vec3 ry = vec3(0.0); float w = 1.0;   // shafts of light spreading out from the sun
+         for (int i = 0; i < 8; i++) { u += st; ry += texture2D(b, u).rgb * w; w *= .86; } c += ry * sunP.z; }
        float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, sat);
        c = (c - .5) * con + .5;
        c *= mix(vec3(1.0), vec3(1.035, 1.0, .955), warm);                       // warm highlights, cooler shadows
@@ -603,6 +608,12 @@ window.__boot = function () {
     const qw = Math.max(1, dbs.x >> 2), qh = Math.max(1, dbs.y >> 2); rtA.setSize(qw, qh); rtB.setSize(qw, qh);
   }
   function fsPass(mat, target) { fsQuad.material = mat; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
+  const sunV = new T.Vector3();
+  function sunScreen() {
+    const u = gradeMat.uniforms, q = u.sunP.value; sunDisk.getWorldPosition(sunV).project(cam);
+    const seen = sunV.z < 1 ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(sunV.x), Math.abs(sunV.y)) - .9) * 2) : 0; q.set(sunV.x * .5 + .5, sunV.y * .5 + .5, seen * .02 * (1 - waterU.night.value));
+    const mbT = mode === "run" && !reduceMo ? Math.min(.02, Math.max(0, S.v * S.ts - 15) * .0014) : 0; u.mb.value += (mbT - u.mb.value) * .08;
+  }
   function renderFrame() {
     if (!postOn()) { renderer.setRenderTarget(null); renderer.render(scene, cam); return; }
     renderer.setRenderTarget(rtMain); renderer.render(scene, cam);
@@ -611,7 +622,7 @@ window.__boot = function () {
       blurMat.uniforms.t.value = rtA.texture; blurMat.uniforms.dir.value.set(s / rtA.width, 0); fsPass(blurMat, rtB);
       blurMat.uniforms.t.value = rtB.texture; blurMat.uniforms.dir.value.set(0, s / rtA.height); fsPass(blurMat, rtA);
     }
-    gradeMat.uniforms.t.value = rtMain.texture; gradeMat.uniforms.b.value = rtA.texture; fsPass(gradeMat, null);
+    sunScreen(); gradeMat.uniforms.t.value = rtMain.texture; gradeMat.uniforms.b.value = rtA.texture; fsPass(gradeMat, null);
   }
 
   /* ---------- shader sky: gradient, sun halo and disc (blooms), drifting fbm clouds lit by the sun ---------- */
@@ -650,7 +661,7 @@ window.__boot = function () {
     const m = mat.clone();
     m.onBeforeCompile = sh => { sh.uniforms.rimC = rimC; sh.uniforms.rimS = rimS;
       sh.fragmentShader = "uniform vec3 rimC; uniform float rimS;\n" + sh.fragmentShader.replace("#include <dithering_fragment>",
-        "float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);\ngl_FragColor.rgb += rimC * rimF * rimS;\n#include <dithering_fragment>"); };
+        "float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);\ngl_FragColor.rgb += rimC * rimF * rimS;\n#if NUM_DIR_LIGHTS > 0\nfloat sssD = dot(normalize(normal), directionalLights[0].direction); gl_FragColor.rgb += diffuseColor.rgb * vec3(1.0, .5, .34) * directionalLights[0].color * (max(0.0, (sssD + .55) / 1.55) - max(0.0, sssD)) * .42;\n#endif\n#include <dithering_fragment>"); };
     m.customProgramCacheKey = () => "rim"; rimCache.set(mat, m); return m;
   }
   const withRim = g => { g.traverse(o => { if (o.isMesh) o.material = rimify(o.material); }); return g; };
@@ -671,7 +682,27 @@ window.__boot = function () {
     x.putImageData(img, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
   }
   const TEX = { grain: detailTex("grain"), wood: detailTex("wood"), asphalt: detailTex("asphalt"), sand: detailTex("sand") };
-  function texturize(colors, tex, scale) { for (const c of colors) { const m = M(c); m.map = tex; m.userData.wuv = scale; m.needsUpdate = true; } }
+  // relief: a height field made of layered tileable noise, turned into a normal map, plus a matching roughness map (which spots shine)
+  function relief(kind) {
+    const N = 256, h = new Float32Array(N * N), at = (g, v, x, y) => { const fx = x / N * g, fy = y / N * g, ix = fx | 0, iy = fy | 0, a = fx - ix, b = fy - iy, u = a * a * (3 - 2 * a), w = b * b * (3 - 2 * b), p = (i, j) => v[(j % g) * g + i % g];
+      return (p(ix, iy) * (1 - u) + p(ix + 1, iy) * u) * (1 - w) + (p(ix, iy + 1) * (1 - u) + p(ix + 1, iy + 1) * u) * w; };
+    const oct = (kind === "asphalt" ? [[8, .25], [64, .5], [128, .8]] : kind === "sand" ? [[4, .5], [16, .3], [128, .25]] : [[8, .3], [64, .4]]).map(([g, a]) => ({ g, a, v: Float32Array.from({ length: g * g }, R) }));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (const o of oct) v += at(o.g, o.v, x, y) * o.a;
+      if (kind === "sand") v += .45 * Math.sin((y / N * 9 + at(oct[0].g, oct[0].v, x, y) * 1.4) * 6.283); if (kind === "wood") v += .5 * Math.sin((y / N * 14 + at(8, oct[0].v, x, y) * 1.2) * 6.283); h[y * N + x] = v; }
+    const mk = f => { const c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), im = x.createImageData(N, N); for (let i = 0; i < N * N; i++) { f(i % N, (i / N) | 0, im.data, i * 4); im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0);
+      const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+    const H = (x, y) => h[((y + N) % N) * N + (x + N) % N], k = kind === "asphalt" ? 1.5 : 2.2;
+    return { n: mk((x, y, d, i) => { const dx = (H(x - 1, y) - H(x + 1, y)) * k, dy = (H(x, y + 1) - H(x, y - 1)) * k, l = 1 / Math.hypot(dx, dy, 1); d[i] = (dx * l * .5 + .5) * 255; d[i + 1] = (dy * l * .5 + .5) * 255; d[i + 2] = (l * .5 + .5) * 255; }),
+             r: mk((x, y, d, i) => { d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, (H(x, y) - .35) * 260)); }) };
+  }
+  const reliefs = {}, SHINE = { asphalt: [0x6a6a70, 34, .7], wood: [0x4a4036, 22, .8], sand: [0x2a2620, 8, .55] };
+  function texturize(colors, tex, scale) { const kind = Object.keys(SHINE).find(k => TEX[k] === tex);
+    for (const c of colors) { const m = M(c); m.map = tex; m.userData.wuv = scale;
+      if (kind && !lite()) { const rl = reliefs[kind] || (reliefs[kind] = relief(kind)), sh = SHINE[kind]; m.normalMap = rl.n; m.normalScale.set(sh[2], sh[2]); m.specularMap = rl.r; m.specular.setHex(sh[0]); m.shininess = sh[1];
+        if (kind !== "sand") { m.onBeforeCompile = s => { s.uniforms.wetC = waterU.skyc; s.uniforms.wetN = { value: cloudTex };   // damp patches that mirror the sky at a low angle
+            s.fragmentShader = "uniform vec3 wetC; uniform sampler2D wetN;\n" + s.fragmentShader.replace("#include <fog_fragment>", `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0), pd = smoothstep(.46, .62, texture2D(wetN, vUv * .11).r); gl_FragColor.rgb = mix(gl_FragColor.rgb, wetC, fr * (${kind === "asphalt" ? ".1 + .5" : ".05 + .22"} * pd)); }\n#include <fog_fragment>`); };
+          m.customProgramCacheKey = () => "wet" + kind; } }
+      m.needsUpdate = true; } }
   texturize([0xfbe3c4, 0xf6e7c0, 0xeed9a2, 0xe8d3a8, 0xedd9b2, 0xe6d1a6], TEX.sand, .22);
   texturize([0xf8b8c5, 0xf1a0b2, 0xd8d0c0], TEX.grain, .3);
   texturize([0x4a4a50, 0x434349, 0x3b3946, 0x35333f], TEX.asphalt, .35);
@@ -1008,8 +1039,122 @@ window.__boot = function () {
                     fish:  [["classic", "Classic", 0], ["scuba", "Scuba", 400], ["junk", "Junkanoo", 1200]] };
   let outfit = {}; try { outfit = JSON.parse(localStorage.getItem("idOutfit") || "{}") || {}; } catch (e) {}
   const ofOf = k => { const o = OUTFITS[k].find(x => x[0] === outfit[k]); return o && best >= o[2] ? o[0] : "classic"; };
-  function buildModel(k) { eyeSink = []; const m = CH[k](ofOf(k)); m.eyes = eyeSink; eyeSink = null; m.eyes.forEach(e => e.userData.sy = e.scale.y); mergeRig(m.g); withRim(m.g); m.g.scale.setScalar(m.sc); m.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.key = k; return m; }
-  ORDER.forEach((k, i) => { const m = buildModel(k); models[k] = m;
+  /* ---------- sculpted 3D characters: a rigged model (models/*.glb) follows the same joints the game already animates ----------
+     proxy() is an invisible skeleton with the joints pose(), stance() and updateDeath() turn. syncSkin() copies those turns onto the
+     model's own bones, starting from the pose it was sculpted in. If a model can't load, the built-in character is used instead. */
+  const GLB = { shark: { h: 2.36, out: .3 }, pine: { h: 2.5, out: .22 }, fish: { h: 2.3, out: .24 } };
+  const skins = {}, Y180 = new T.Quaternion(0, 1, 0, 0), sQ = {}, sq1 = new T.Quaternion(), sq2 = new T.Quaternion(), sv = new T.Vector3();
+  let skinsPending = 0;
+  function proxy() {
+    const G = () => new T.Group(), g = G(), hips = G(), torso = G(), head = G(), legs = [], knees = [], arms = [], elbows = [], feet = [];
+    hips.position.y = 1.9; g.add(hips); hips.add(torso); torso.add(head); head.position.y = 1.8;
+    for (let i = 0; i < 2; i++) { const l = G(), k = G(), f = G(), a = G(), e = G(); hips.add(l); l.add(k); k.add(f); torso.add(a); a.add(e); legs.push(l); knees.push(k); feet.push(f); arms.push(a); elbows.push(e); }
+    return { g, hips, torso, head, legs, knees, arms, elbows, feet, eyes: [], sc: .52 };
+  }
+  const STANCE = { shark: "cross2", pine: "shaka", fish: "hip2" };
+  function prepSkin(k, scene) {   // measure the sculpted pose once
+    scene.updateMatrixWorld(true); const B = {}, o = { scene, B, tex: {} };
+    scene.traverse(n => { if (n.isBone) B[n.name.replace(/^mixamorig:?/, "")] = n; if (n.isSkinnedMesh) o.mesh = n; });
+    if (!o.mesh || !B.Hips || !B.LeftArm || !B.RightUpLeg) throw new Error("rig");
+    const across = B.LeftArm.getWorldPosition(new T.Vector3()).sub(B.RightArm.getWorldPosition(new T.Vector3())); scene.rotation.y = Math.atan2(across.z, across.x); scene.updateMatrixWorld(true);   // face forwards, whichever way it was exported
+    for (const n in B) { const b = B[n]; b.userData.q0 = b.getWorldQuaternion(new T.Quaternion()); b.userData.p0 = b.getWorldPosition(new T.Vector3()); b.userData.t = b.userData.q0.clone(); b.userData.al = new T.Quaternion(); }
+    o.hipInv = B.Hips.parent.matrixWorld.clone().invert(); o.hipPQ = B.Hips.parent.getWorldQuaternion(new T.Quaternion());
+    // turn each limb from the sculpted pose to "hanging straight down", which is where the game's joint angles start
+    const al = (a, b, x, list) => { const d = B[b].userData.p0.clone().sub(B[a].userData.p0).normalize(), q = new T.Quaternion().setFromUnitVectors(d, new T.Vector3(x, -1, 0).normalize()); list.forEach(n => B[n] && B[n].userData.al.copy(q)); };
+    for (const [sd, x] of [["Left", 1], ["Right", -1]]) { const w = GLB[k].out * x;
+      al(sd + "Arm", sd + "ForeArm", w, [sd + "Arm"]); al(sd + "ForeArm", sd + "Hand", w * .6, [sd + "ForeArm", sd + "Hand"]);
+      al(sd + "UpLeg", sd + "Leg", x * .06, [sd + "UpLeg"]); al(sd + "Leg", sd + "Foot", x * .02, [sd + "Leg"]); }
+    o.fing = [];   // finger joints and the turn that curls them towards the palm
+    for (const [sd, sg] of [["Left", -1], ["Right", 1]]) { if (!B[sd + "HandIndex1"] || !B[sd + "HandPinky1"]) continue;
+      const ax = B[sd + "HandIndex1"].userData.p0.clone().sub(B[sd + "HandPinky1"].userData.p0).normalize().multiplyScalar(sg);
+      for (const f of ["Index", "Middle", "Ring", "Pinky"]) for (let j = 1; j < 4; j++) { const b = B[sd + "Hand" + f + j]; if (!b) continue; const pi = b.parent.userData.q0.clone().invert(); o.fing.push({ b, pi, ax, q: b.quaternion.clone() }); } }
+    const src = o.mesh.material, hi = !lite();
+    o.mat = rimify(new T.MeshPhongMaterial({ map: src.map, normalMap: hi ? src.normalMap : null, skinning: true, shininess: 22, specular: 0x222222 })); o.tex.classic = src.map;
+    [src.map, src.normalMap].forEach(t => { if (t) { t.encoding = T.LinearEncoding; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); } });
+    o.mesh.material = o.mat; o.mesh.castShadow = true; o.mesh.frustumCulled = false; o.mesh.raycast = () => {};
+    o.K = 1.9 / B.Hips.userData.p0.y; o.headY = B.Head.userData.p0.y; o.root = new T.Group(); o.root.quaternion.copy(Y180); o.root.scale.setScalar(o.K); o.root.add(scene);
+    return o;
+  }
+  const tapM = new T.MeshBasicMaterial({ visible: false }), tapG = new T.CylinderGeometry(.9, .9, 4.4, 8);
+  function buildSkin(k) {
+    const m = proxy(), o = skins[k]; m.skin = o; m.stance = STANCE[k]; m.sc = GLB[k].h / o.K; m.head.position.y = (o.headY - o.B.Hips.userData.p0.y) * o.K; m.starY = (1.12 - o.headY) * o.K;
+    const tap = new T.Mesh(tapG, tapM); tap.position.y = 2.2; m.g.add(tap, o.root); dressSkin(k, o, ofOf(k)); syncSkin(m); return m;
+  }
+  const hsl = (r, g, b) => { const a = Math.max(r, g, b), i = Math.min(r, g, b), d = a - i, l = (a + i) / 510; let h = 0; if (d) h = a === r ? ((g - b) / d + 6) % 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, d / 255, l]; };   // [hue, colourfulness, lightness]
+  // y is how high up the body the pixel sits (0 = soles, 1 = top), so shoes and faces never get dyed by accident
+  const PSHIRT = (h, c, l, y) => y > .36 && y < .67 && l > .3 && c > .2 && h > 12 && h < 50 && !(c > .5 && h > 24 && l < .72) && c < .62 && !(c > .42 && l < .55), PSHORT = (h, c, l, y) => y > .2 && y < .44 && !(h < 55 && c > .16),
+        FTOP = (h, c, l, y) => y > .55 && y < .77 && l > .42 && !(h > 6 && h < 55 && c > .4) && !(h > 215 && h < 295 && c > .14), FSKIRT = (h, c, l, y) => y > .38 && y < .62 && !(h > 5 && h < 60 && c > .13);
+  // each rule: does this pixel belong to a garment? then its new colour, shaded by how bright the pixel was
+  const DYE = {
+    "shark:hat": [[(h, c, l) => h > 165 && h < 200 && c > .15, [255, 178, 62], 2.1]],
+    "shark:junk": [[(h, c, l) => h > 165 && h < 200 && c > .15, [255, 61, 110], 2.1], [(h, c, l, y) => y > .3 && y < .8 && h > 15 && h < 60 && c < .25 && l > .45, [255, 205, 70], 1.25], [(h, c, l, y) => y < .74 && c < .2 && l < .28, [120, 50, 190], 4.6]],
+    "pine:tux": [[PSHIRT, [36, 36, 44], 1.2], [PSHORT, [30, 30, 38], 2.4]],
+    "pine:captain": [[PSHIRT, [186, 32, 42], 1.2], [PSHORT, [240, 230, 208], 2.3]],
+    "fish:scuba": [[FTOP, [24, 150, 160], 1.2], [FSKIRT, [20, 92, 112], 2]],
+    "fish:junk": [[FTOP, [255, 70, 130], 1.2], [FSKIRT, [255, 200, 60], 1.9]]
+  };
+  function dyed(k, o, of) {
+    if (of === "classic" || !DYE[k + ":" + of]) return o.tex.classic; if (o.tex[of]) return o.tex[of];
+    const im = o.tex.classic.image, N = lite() ? 512 : 1024, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d");
+    if (!o.high) {   // paint every triangle's height into texture space once
+      const g = o.mesh.geometry, P0 = g.attributes.position, U = g.attributes.uv, ix = g.index, M0 = 512, q = document.createElement("canvas"); q.width = q.height = M0; const z = q.getContext("2d"), ar = U.isInterleavedBufferAttribute ? U.data.array : U.array, sc = U.normalized ? (ar instanceof Uint8Array ? 255 : ar instanceof Int16Array ? 32767 : 65535) : 1;
+      g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y - y0; z.lineWidth = 3; z.lineJoin = "round";
+      for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), e = ix.getX(i + 2), v = Math.round(((P0.getY(a) + P0.getY(b) + P0.getY(e)) / 3 - y0) / y1 * 255); z.fillStyle = z.strokeStyle = `rgb(${v},${v},${v})`; z.beginPath(); z.moveTo(U.getX(a) / sc * M0, U.getY(a) / sc * M0); z.lineTo(U.getX(b) / sc * M0, U.getY(b) / sc * M0); z.lineTo(U.getX(e) / sc * M0, U.getY(e) / sc * M0); z.closePath(); z.stroke(); }
+      for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), e = ix.getX(i + 2), v = Math.round(((P0.getY(a) + P0.getY(b) + P0.getY(e)) / 3 - y0) / y1 * 255); z.fillStyle = `rgb(${v},${v},${v})`; z.beginPath(); z.moveTo(U.getX(a) / sc * M0, U.getY(a) / sc * M0); z.lineTo(U.getX(b) / sc * M0, U.getY(b) / sc * M0); z.lineTo(U.getX(e) / sc * M0, U.getY(e) / sc * M0); z.fill(); }
+      o.high = z.getImageData(0, 0, M0, M0).data; }
+    const HI = o.high, sh = N / 512;
+    x.drawImage(im, 0, 0, N, N); const img = x.getImageData(0, 0, N, N), d = img.data, rules = DYE[k + ":" + of];
+    for (let i = 0; i < d.length; i += 4) { const [h, s, l] = hsl(d[i], d[i + 1], d[i + 2]), px = i >> 2, y = HI[((((px / N) | 0) / sh | 0) * 512 + ((px % N) / sh | 0)) * 4] / 255; for (const [is, to, gain] of rules) if (is(h, s, l, y)) { const v = Math.min(1.15, l * gain); d[i] = Math.min(255, to[0] * v); d[i + 1] = Math.min(255, to[1] * v); d[i + 2] = Math.min(255, to[2] * v); break; } }
+    x.putImageData(img, 0, 0); const t = new T.CanvasTexture(c), b = o.tex.classic; t.flipY = b.flipY; t.wrapS = b.wrapS; t.wrapT = b.wrapT; t.anisotropy = b.anisotropy; return o.tex[of] = t;
+  }
+  // where hats sit: [height above the head joint, forward, size, tilt back]
+  const HATS = { "shark:hat": [.42, 0, 1, 0], "shark:junk": [.5, -.1, 1.1, 0], "pine:tux": [1.12, 0, .85, 0], "pine:captain": [1.26, 0, 1.05, 0], "fish:scuba": [.5, 0, .92, -.12], "fish:junk": [.6, -.1, 1.05, 0] };
+  function dressSkin(k, o, of) {
+    o.mat.map = dyed(k, o, of); if (o.hat) { o.hat.parent.remove(o.hat); o.hat = null; }
+    const at = HATS[k + ":" + of]; if (!at) return; const g = new T.Group(), id = k + ":" + of, H = o.B.Head; o.hat = g;
+    if (id === "shark:hat") { const hm = new T.MeshPhongMaterial({ color: 0xe9d9a8, shininess: 6, side: T.DoubleSide }); mesh(lathe([[.7, -.1], [.64, -.03], [.46, .02], [.42, .28], [.2, .34], [0, .35]], 28), hm, 0, 0, 0, g); mesh(lathe([[.462, .03], [.45, .1], [.445, .13]], 28), 0xd64545, 0, 0, 0, g); }
+    if (/junk/.test(id)) headdress(g, 0, 0, 1);
+    if (id === "pine:tux") { mesh(lathe([[.52, 0], [.54, .02], [.54, .06], [.36, .08], [.34, .6], [.36, .66], [0, .67]], 28), new T.MeshPhongMaterial({ color: 0x141418, shininess: 50, side: T.DoubleSide }), 0, 0, 0, g); mesh(lathe([[.372, .09], [.366, .2]], 28), 0xd23b4b, 0, 0, 0, g); }
+    if (id === "pine:captain") { const hm = gloss(0x16161a, 20); mesh(lathe([[.78, 0], [.75, .06], [.46, .08], [.42, .3], [.2, .36], [0, .37]], 3), hm, 0, 0, 0, g).rotation.y = Math.PI / 6; mesh(new T.TorusGeometry(.65, .025, 6, 3), gloss(0xe0b23c, 90), 0, .1, 0, g).rotation.set(PI2, 0, Math.PI / 6); }
+    if (id === "fish:scuba") { const st = mesh(new T.TorusGeometry(.6, .04, 8, 30), 0x1a1a1e, 0, 0, .05, g); st.rotation.x = PI2; const gl = new T.MeshPhongMaterial({ color: 0x9fe8ff, transparent: true, opacity: .6, shininess: 120 });
+      mesh(flat(roundRect(.82, .36, .14), .08, .03), 0x1a1a1e, 0, .02, -.52, g); for (const x of [-1, 1]) mesh(flat(roundRect(.32, .24, .09), .05, .02), gl, x * .19, .02, -.6, g); }
+    // hang the hat on the head bone, undoing the bone's own sculpted angle, scale and the way the model faces
+    const u = H.userData, inv = u.q0.clone().invert(), f = 1 / o.K; g.quaternion.copy(inv).multiply(Y180).multiply(sq1.setFromAxisAngle(sv.set(1, 0, 0), at[3])); g.scale.setScalar(at[2] * f);
+    g.position.set(0, at[0] * f, at[1] * f).applyQuaternion(inv); g.traverse(q => { if (q.isMesh) q.castShadow = true; }); H.add(g);
+  }
+  const turn = (b, q) => { const u = b.userData, p = b.parent.userData; u.t.set(-q.x, q.y, -q.z, q.w).multiply(u.al).multiply(u.q0); b.quaternion.copy(sq2.copy(p.t || skinPQ).invert().multiply(u.t)); };
+  let skinPQ = null;
+  function curl(o, a) { if (o.curl === a) return; o.curl = a; for (const f of o.fing) f.b.quaternion.copy(sq2.copy(f.pi)).multiply(sq1.setFromAxisAngle(f.ax, a)).multiply(f.b.userData.q0); }
+  function syncSkin(m) {
+    const o = m.skin; if (!o) return; const B = o.B; skinPQ = o.hipPQ; curl(o, mode === "menu" ? .22 : S && S.swing > 0 ? 1.1 : S && (S.h > .05 || S.slide > 0) ? .3 : .95);
+    const q = (n, ...js) => { const r = sQ[n] || (sQ[n] = new T.Quaternion()); r.copy(js[0]); for (let i = 1; i < js.length; i++) r.multiply(js[i]); return r; };
+    const H = q("h", m.hips.quaternion), TT = q("t", H, m.torso.quaternion);
+    turn(B.Hips, H); if (B.Spine) turn(B.Spine, sq1.copy(H).slerp(TT, .33)); if (B.Spine1) turn(B.Spine1, sq1.copy(H).slerp(TT, .7)); if (B.Spine2) turn(B.Spine2, TT);
+    const HD = q("hd", TT, m.head.quaternion); if (B.Neck) turn(B.Neck, sq1.copy(TT).slerp(HD, .4)); turn(B.Head, HD);
+    ["Left", "Right"].forEach((s, i) => {
+      const A = q("a", TT, m.arms[i].quaternion); if (B[s + "Shoulder"]) turn(B[s + "Shoulder"], sq1.copy(TT).slerp(A, .12)); turn(B[s + "Arm"], A);
+      const E = q("e", A, m.elbows[i].quaternion); turn(B[s + "ForeArm"], E); turn(B[s + "Hand"], E);
+      const L = q("l", H, m.legs[i].quaternion); turn(B[s + "UpLeg"], L); const N = q("k", L, m.knees[i].quaternion); turn(B[s + "Leg"], N); turn(B[s + "Foot"], q("f", N, m.feet[i].quaternion)); });
+    const h = m.hips.position; B.Hips.position.copy(sv.set(-h.x / o.K, (h.y - 1.9) / o.K, -h.z / o.K).add(B.Hips.userData.p0).applyMatrix4(o.hipInv));
+  }
+  function loadScript(u) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  function swapModel(k, m) { const old = models[k]; old.g.parent && old.g.parent.remove(old.g); models[k] = m; slots[k].add(m.g); if (k === pick) model = m; }
+  // put loaded models in, or the built-in characters where one is missing. Only between runs, never mid-run
+  function settleSkins(final) { ORDER.forEach(k => { const m = models[k]; if (skins[k] ? !m.skin : final && m.blank) swapModel(k, buildModel(k)); }); }
+  async function loadSkins() {
+    skinsPending = 3;
+    const done = () => { skinsPending = 0; if (mode === "menu") settleSkins(true); }, slow = setTimeout(done, 12000);
+    try {
+      await loadScript("vendor/meshopt_decoder.js"); await loadScript("vendor/GLTFLoader.js");
+      const L = new T.GLTFLoader(); L.setMeshoptDecoder(window.MeshoptDecoder);
+      const first = [pick, ...ORDER.filter(k => k !== pick)];
+      await Promise.all(first.map(k => new Promise(ok => L.load("models/" + k + ".glb", g => { try { skins[k] = prepSkin(k, g.scene); } catch (e) { console.warn("model", k, e.message); } if (mode === "menu") settleSkins(false); ok(); }, undefined, () => ok()))));
+    } catch (e) {}
+    clearTimeout(slow); done();
+    if (T.GLTFLoader) { const L = new T.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder); loadProps(L).catch(e => console.warn("props", e.message)); }
+  }
+  function buildModel(k) { if (skins[k]) { const m = buildSkin(k); m.key = k; return m; } eyeSink = []; const m = CH[k](ofOf(k)); m.eyes = eyeSink; eyeSink = null; m.eyes.forEach(e => e.userData.sy = e.scale.y); mergeRig(m.g); withRim(m.g); m.g.scale.setScalar(m.sc); m.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.key = k; return m; }
+  ORDER.forEach((k, i) => { const m = proxy(); m.blank = true; m.key = k; models[k] = m;
     const s = new T.Group(); s.position.set((1 - i) * 1.55, 0, 0); s.userData.key = k; lineup.add(s); s.add(m.g); s.add(mkBlob(1.6)); slots[k] = s; });
   let model;
   const ofEl = $("outfits");
@@ -1020,7 +1165,7 @@ window.__boot = function () {
   function setOutfit(id) {
     const def = OUTFITS[pick].find(x => x[0] === id); if (!def || best < def[2]) return;
     outfit[pick] = id; try { localStorage.setItem("idOutfit", JSON.stringify(outfit)); } catch (e) {}
-    const old = models[pick]; old.g.parent && old.g.parent.remove(old.g); const m = buildModel(pick); models[pick] = m; slots[pick].add(m.g); model = m; renderOutfits();
+    if (!models[pick].blank) swapModel(pick, buildModel(pick)); renderOutfits();
   }
   ofEl.addEventListener("click", e => { const b = e.target.closest(".of"); if (b && !b.disabled) setOutfit(b.dataset.o); });
   function choose(k) {
@@ -1136,7 +1281,7 @@ window.__boot = function () {
   const THEMES = {
     beach:  { name: "Nassau Shoreline", top: 0x5b4fa8, bot: 0xffb27f, near: 25, far: 110, light: .58, sun: .9, sunCol: 0xffc48a, disk: 0xffa040, cloud: 0xffb3b8, seaTint: 0xffd9c8 },
     street: { name: "Bay Street",       top: 0x3a9ade, bot: 0xbcdaef, near: 25, far: 110, light: .6, sun: .76 },
-    forest: { name: "Mangrove Cave",    top: 0x16303a, bot: 0x6c9a86, near: 12, far: 70,  light: .68, sun: .45 },
+    forest: { name: "Mangrove Cave",    top: 0x16303a, bot: 0x6c9a86, near: 14, far: 78,  light: .84, sun: .62 },
     ocean:  { name: "Coral Reef Trail", top: 0x0b5f93, bot: 0x2bb7cf, near: 8,  far: 60,  light: .7,  sun: .5 },
     junk:   { name: "Junkanoo Parade",  top: 0x2d1b69, bot: 0xff9f6e, near: 22, far: 100, light: .62, sun: .75, sunCol: 0xffd2a8, disk: 0xff7a3a, cloud: 0xffa8c0 },
     wreck:  { name: "Pirate Shipwreck", top: 0x3f5f7f, bot: 0xc5d4da, near: 16, far: 85,  light: .66, sun: .7,  sunCol: 0xe8eef2, disk: 0xf2f2e6, cloud: 0xdde3e8, seaTint: 0xb8cdd2 },
@@ -1192,6 +1337,7 @@ window.__boot = function () {
     const list = [], buckets = new Map();
     g.traverse(o => { if (o.isMesh && !o.userData.keep) list.push(o); });
     let n = 0;
+    bakeProps(g);
     for (const m of list) {
       const geo = m.geometry.clone().applyMatrix4(m.matrixWorld), ng = geo.index ? geo.toNonIndexed() : geo;
       const vk = vcKey(m.material), key = vk ? VC[vk] : m.material;
@@ -1254,7 +1400,62 @@ window.__boot = function () {
     frondGeo = new T.BufferGeometry(); frondGeo.setAttribute("position", new T.Float32BufferAttribute(P3, 3)); frondGeo.computeVertexNormals(); return frondGeo;
   }
   const frondM = [0x2f9e57, 0x3aae5f, 0x27894a].map(c => new T.MeshPhongMaterial({ color: c, side: T.DoubleSide, shininess: 25, specular: 0x224422 }));
+  /* ---------- sculpted scenery (models/props/*.glb): one shared mesh each, drawn as instances. Until a model has loaded, or if it can't, the built-in shapes are used ---------- */
+  const PROP = { stall: { h: 3.3 }, shop: { h: 8.6, wall: 1, lift: .3 }, palm: { h: 5.6, leaf: .05 }, coral: { h: 2.15, wide: 1.35 }, mangrove: { h: 7.4, leaf: .02, lift: .42 }, ship: { h: 11 }, crate: { h: 1, wide: 1, w: 1.6 }, pig: { h: 1.25, fwd: 1 }, car: { h: 1.75, wall: 2 }, umbrella: { h: 2.7 }, kelp: { h: 4.2, leaf: .05 }, cliff: { h: 9.5, lift: .3 } };
+  const props = {}, propTime = { value: 0 };
+  function propGeo(k, scene, fit) {   // fit: use the detailed model's size, so both versions line up exactly
+    const c = PROP[k]; let src; scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isMesh && !src) src = o; }); if (!src) throw new Error("no mesh");
+    const plain = (a, n) => { const out = new Float32Array(a.count * n), ar = a.isInterleavedBufferAttribute ? a.data.array : a.array, st = a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize, of = a.isInterleavedBufferAttribute ? a.offset : 0;
+      const d = !a.normalized ? 1 : ar instanceof Int8Array ? 127 : ar instanceof Uint8Array ? 255 : ar instanceof Int16Array ? 32767 : 65535; for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) out[i * n + j] = ar[i * st + of + j] / d; return new T.BufferAttribute(out, n); };
+    const g = new T.BufferGeometry(), A = src.geometry.attributes; g.setAttribute("position", plain(A.position, 3)); g.setAttribute("normal", plain(A.normal, 3)); g.setAttribute("uv", plain(A.uv, 2)); g.setIndex(src.geometry.index);
+    g.applyMatrix4(src.matrixWorld); if (!c.fwd) g.rotateY(-PI2); g.computeBoundingBox();                      // exported facing +x; the game's props face +z
+    const b = fit || g.boundingBox.clone(), f = c.w ? c.w / (b.max.x - b.min.x) : c.h / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(f * (c.wide || 1), c.w ? c.h / (b.max.y - b.min.y) : f, f); g.computeBoundingSphere(); g.userData.shared = true; return { g, b, src };
+  }
+  function prepProp(k, scene) {
+    const c = PROP[k], { g, b, src } = propGeo(k, scene);
+    const map = src.material.map; map.encoding = T.LinearEncoding; map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const m = new T.MeshPhongMaterial({ map, shininess: 16, specular: 0x1a1a1a, side: c.leaf ? T.DoubleSide : T.FrontSide }); m.userData.solo = true;
+    m.onBeforeCompile = sh => { sh.uniforms.pT = propTime;
+      sh.vertexShader = "uniform float pT; varying float vPy;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPy = position.y;" + (c.leaf ? `
+        { float ph = pT * 1.3; 
+          #ifdef USE_INSTANCING
+            ph += instanceMatrix[3].x + instanceMatrix[3].z * .37;
+          #endif
+          float w = position.y * position.y * ${c.leaf.toFixed(3)} * .1; transformed.x += (sin(ph) + .4 * sin(ph * 2.7 + position.z * 2.0)) * w; transformed.z += cos(ph * .8 + position.x) * w * .6; }` : ""));
+      let fs = "varying float vPy;\n" + sh.fragmentShader;
+      // ambient occlusion: props darken where they meet the ground. The shop's coral walls take each building's own colour
+      fs = fs.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= mix(.6, 1.0, smoothstep(0.0, " + (c.h * .22).toFixed(2) + ", vPy));");
+      if (c.wall) fs = fs.replace("#include <color_fragment>", `
+        #if defined( USE_COLOR )
+          { vec3 k = diffuseColor.rgb; float wm = smoothstep(.12, .24, k.r - max(k.g, k.b)) * (1.0 - smoothstep(.1, .2, abs(k.g - k.b))); diffuseColor.rgb = mix(k, vColor * min(1.0, k.r * 1.18), wm); }
+        #endif`);
+      if (c.leaf || c.lift || c.wall) fs = fs.replace("#include <dithering_fragment>", "gl_FragColor.rgb += diffuseColor.rgb * " + (c.leaf ? "vec3(.95, 1.0, .5)" : "vec3(1.0)") + " * " + (c.lift || (c.leaf ? .16 : .12)).toFixed(2) + ";\n#include <dithering_fragment>");   // light glowing through the leaves
+      sh.fragmentShader = fs; };
+    m.customProgramCacheKey = () => "prop" + k; return { g, m, b };
+  }
+  // a stand-in mesh: works on its own (obstacles, menu), and road stretches gather them into instances when they are baked
+  function prop(k, sc = 1, ry = 0, tint) { const o = new T.Mesh(props[k].g, props[k].m); o.userData.prop = k; o.userData.keep = true; o.userData.tint = tint; o.scale.setScalar(sc); o.rotation.y = ry; o.castShadow = !lite(); o.receiveShadow = true; return o; }
+  const propHolder = o => { const g = new T.Group(); g.add(o); return g; };
+  function bakeProps(g) {   // instances in ~30 m chunks, so chunks behind the camera or in the fog are skipped
+    const sets = new Map(); g.traverse(o => { if (o.userData.prop) { const k = o.userData.prop, z = Math.floor(o.matrixWorld.elements[14] / 30), key = k + z; (sets.get(key) || sets.set(key, []).get(key)).push(o); } });
+    sets.forEach(list => { const k = list[0].userData.prop, P0 = props[k], n = list.length;
+      const im = new T.InstancedMesh(P0.g, P0.m, n), box = new T.Box3(), c = new T.Color(); im.userData.keep = true; im.userData.kind = k; im.castShadow = !lite(); im.receiveShadow = true;
+      list.forEach((o, i) => { im.setMatrixAt(i, o.matrixWorld); if (PROP[k].wall) im.setColorAt(i, c.set(o.userData.tint || 0xffffff)); o.parent.remove(o); box.expandByPoint(sv.setFromMatrixPosition(o.matrixWorld)); });
+      const mid = box.getCenter(new T.Vector3()); im.userData.mid = mid; im.userData.rad = box.getSize(sv).length() / 2 + PROP[k].h * 1.5; g.add(im); im.frustumCulled = false; (g.userData.chunks || (g.userData.chunks = [])).push(im); });
+  }
+  const chunkS = new T.Sphere(), chunkF = new T.Frustum(), chunkM = new T.Matrix4();
+  function cullChunks() {   // three r128 can't cull instances by chunk itself
+    chunkF.setFromProjectionMatrix(chunkM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const far = scene.fog.far + 12; for (const l of legs) { const ch = l.g.userData.chunks; if (ch) for (const im of ch) { chunkS.center.copy(im.userData.mid).applyMatrix4(l.g.matrixWorld); chunkS.radius = im.userData.rad; const pr = props[im.userData.kind], dz = chunkS.center.distanceTo(cam.position) - chunkS.radius; im.geometry = pr.lo && dz > (lite() ? 4 : 26) ? pr.lo : pr.g; im.visible = chunkF.intersectsSphere(chunkS) && chunkS.center.distanceTo(cam.position) - chunkS.radius < far; } }
+  }
+  async function loadProps(L) {
+    let n = 0; await Promise.all(Object.keys(PROP).map(k => new Promise(ok => L.load("models/props/" + k + ".glb", g => { try { props[k] = prepProp(k, g.scene); n++; } catch (e) { console.warn("prop", k, e.message); } ok(); }, undefined, () => ok()))));
+    Object.keys(props).forEach(k => { if (k !== "crate") L.load("models/props/" + k + "_lo.glb", g => { try { props[k].lo = propGeo(k, g.scene, props[k].b).g; } catch (e) {} }, undefined, () => {}); });   // lighter copies for the distance
+    if (!n) return; obstacleProps();
+    if (mode === "menu") { const p = previewTheme; reset(); previewTheme = p; if (stageBuilt) { while (stage.children.length) { const c = stage.children[0]; stage.remove(c); c.geometry && !c.geometry.userData.shared && c.geometry.dispose(); } stageBuilt = false; buildStage(); } }
+  }
   function palm() {
+    if (props.palm) return propHolder(prop("palm", rnd(.85, 1.15), rnd(0, 6.28)));
     const g = new T.Group(), lean = rnd(-.18, .18), segs = 6; let x = 0, y = 0;
     for (let i = 0; i < segs; i++) { const h = .62, a = lean * (i / segs) * 1.6;
       const sgm = mesh(C(.15 - i * .012, .19 - i * .012, h, 8), i % 2 ? 0x8a5a2b : 0x9c6a36, x + Math.sin(a) * h / 2, y + Math.cos(a) * h / 2, 0, g); sgm.rotation.z = -a;
@@ -1268,6 +1469,7 @@ window.__boot = function () {
   function tuft(g, x, z) { const c = pickOf([0x7fb35a, 0x9cc46a, 0x6a9e4a]); for (let i = 0; i < 6; i++) mesh(K(.035, rnd(.35, .6), 3), c, x + rnd(-.15, .15), .2, z + rnd(-.15, .15), g).rotation.set(rnd(-.5, .5), 0, rnd(-.5, .5)); }
   const PASTEL = [0xffd166, 0xff9ec0, 0x8ee3d4, 0xb9a3ff, 0xffb48a];
   function house(side) {
+    if (props.stall) return propHolder(prop("stall", rnd(.95, 1.08), -side * PI2));
     const g = new T.Group(); mesh(B(1.8, 1.5, 1.8), pickOf(PASTEL), 0, .75, 0, g);
     mesh(B(2.1, .2, 2.1), 0xffffff, 0, 1.6, 0, g); mesh(B(.4, .7, .05), 0x0b2a4a, 0, .35, .92, g);
     mesh(B(.4, .4, .05), 0x0b2a4a, .55, 1.0, .92, g); mesh(B(.4, .4, .05), 0x0b2a4a, -.55, 1.0, .92, g);
@@ -1277,6 +1479,7 @@ window.__boot = function () {
   /* ---------- beach ---------- */
   function umbrella(g, x, z) {
     const c = pickOf([0xff5d73, 0x23b5d3, 0xffc93c, 0x7bd389]), s = Math.sign(x);
+    if (props.umbrella) { const u = prop("umbrella", rnd(.9, 1.05), -s * PI2 + rnd(-.3, .3)); u.position.set(x + s * 1.05, 0, z); g.add(u); return; }
     mesh(C(.04, .04, 2.2, 5), 0xf4f4f4, x, 1.1, z, g);
     mesh(K(1.05, .45, 8), c, x, 2.25, z, g); mesh(K(1.06, .2, 8), 0xffffff, x, 2.1, z, g).rotation.y = .4;
     mesh(B(.6, .08, 1.5), pickOf([0xffffff, 0x9fe3ff, 0xffd6e0]), x + s * .9, .18, z + .2, g);   // beach towel / lounger
@@ -1303,8 +1506,10 @@ window.__boot = function () {
   }
 
   /* ---------- Bay Street, Nassau: pastel colonial buildings with white verandas ---------- */
+  const SHOP_W = 7.7;   // how wide the sculpted shop stands at normal size
   const COLONIAL = [0xf2a7b8, 0x9ec9e8, 0xf6d77a, 0xa6e3d0, 0xf7b98f, 0xc9b8f2, 0xfff0d0];
   function colonial(side, w) {
+    if (props.shop) return propHolder(prop("shop", w / SHOP_W, -side * PI2, pickOf(COLONIAL)));
     const g = new T.Group(), D = 6, H = 6.4, wall = pickOf(COLONIAL), accent = pickOf([0x2f6f9f, 0x2e8b57, 0x8b2f3a, 0x33334d]), WT = 0xffffff, zf = D / 2;
     mesh(B(w, H, D), wall, 0, H / 2, 0, g);
     mesh(B(w + .3, .25, D + .3), WT, 0, 3.05, 0, g); mesh(B(w + .3, .3, D + .3), WT, 0, H, 0, g);
@@ -1338,6 +1543,7 @@ window.__boot = function () {
   }
   function parkedCar(g, x, z) {
     const c = pickOf([0xffffff, 0xd23b3b, 0x2f5fa8, 0xb9bec7, 0x1e1e22, 0xf2c230]);
+    if (props.car) { const o = prop("car", 1, x > 0 ? Math.PI : 0, pickOf([0xff7a6b, 0x5fc9d8, 0xffd25e, 0x8fd6a0, 0x7f9fe8])); o.position.set(x + Math.sign(x) * .25, 0, z); g.add(o); return; }
     mesh(B(1.8, .65, 3.8), c, x, .62, z, g); mesh(B(1.5, .55, 2.0), c, x, 1.2, z + .2, g); mesh(B(1.54, .35, 1.9), 0x1d2b3a, x, 1.24, z + .2, g);
     for (const dx of [-.9, .9]) for (const dz of [-1.2, 1.2]) mesh(C(.33, .33, .22, 10), 0x111111, x + dx, .33, z + dz, g).rotation.z = PI2;
   }
@@ -1346,7 +1552,7 @@ window.__boot = function () {
     for (const s of [-1, 1]) {
       mesh(B(.12, .04, o.L), 0xf2c230, s * 3.2, .07, o.zc, g);
       mesh(B(1.3, .22, o.L), 0xd8d0c0, s * 5.85, 0, o.zc, g); mesh(B(.18, .2, o.L), 0xb9b2a4, s * 5.2, 0, o.zc, g);
-      for (let z = o.back - 6; z - 7 > o.jl + 22;) { const w = rnd(7, 10), b = colonial(s, w); b.position.set(s * 11.4, 0, z - w / 2); g.add(b); z -= w + .2; }
+      for (let z = o.back - 6; z - 7 > o.jl + 22;) { const w = props.shop ? rnd(7.2, 8.4) : rnd(7, 10), b = colonial(s, w); b.position.set(s * 11.4, 0, z - w / 2); g.add(b); z -= w + .2; }
     }
     for (let z = o.back - 10; z > o.jl + 26; z -= rnd(20, 30)) {
       streetLamp(g, -5.5, z); streetLamp(g, 5.5, z - 12);
@@ -1366,6 +1572,7 @@ window.__boot = function () {
   /* ---------- mangrove cave: limestone walls, hanging roots, dark water, ferns ---------- */
   const LIME = [0xd9cfae, 0xbfb48f, 0xa39a76, 0xcbbf9c], ROOT = [0xc9a46d, 0xb28652, 0xd8b98a], TRUNK = [0x5a3d2b, 0x6b4a35, 0x4e3626];
   function mangrove(g, x, z) {
+    if (props.mangrove) { const m = prop("mangrove", rnd(.8, 1.1), rnd(0, 6.28)); m.position.set(x + Math.sign(x) * .9, -.35, z); g.add(m); return; }
     const h = rnd(5.5, 7.5), t = pickOf(TRUNK);
     mesh(C(.2, .34, h, 7), t, x, h / 2, z, g).rotation.z = rnd(-.07, .07);
     for (let i = 0; i < 6; i++) { const ph = i / 6 * 6.283 + rnd(-.3, .3), a = rnd(.35, .55), len = 2.6, dx = Math.cos(ph), dz = Math.sin(ph);
@@ -1377,7 +1584,7 @@ window.__boot = function () {
     const top = rnd(5.5, 6.5);
     for (let i = 0; i < 9; i++) { const h = top + .35 + rnd(-1.2, 0);
       mesh(C(.03, .045, h, 4), pickOf(ROOT), x + rnd(-.7, .7), h / 2 - .35, z + rnd(-.7, .7), g).rotation.z = rnd(-.05, .05); }
-    mesh(S2(rnd(.9, 1.3)), 0x2f6f3a, x, top + .1, z, g).scale.y = .55;
+    if (!props.mangrove) mesh(S2(rnd(.9, 1.3)), 0x2f6f3a, x, top + .1, z, g).scale.y = .55;
   }
   function fern(g, x, z) {
     const c = pickOf([0x4fa63b, 0x63b94a, 0x3f8f35]);
@@ -1393,6 +1600,7 @@ window.__boot = function () {
       for (let z = o.back - 6; ; z -= rnd(7, 10)) {
         const face = rnd(8.5, 11), w = rnd(4, 7), h = rnd(6, 12), d = rnd(8, 11);
         if (z - d / 2 < o.jl + PH + 1.5) break;
+        if (props.cliff) { const c = prop("cliff", rnd(.95, 1.25), -s * PI2 + rnd(-.2, .2)); c.position.set(s * (face + 1.6), -.6, z); g.add(c); mesh(B(w, h, d), LIME[2], s * (face + 3.4 + w / 2), h / 2 - .4, z, g); continue; }
         mesh(B(w, h, d), pickOf(LIME), s * (face + w / 2), h / 2 - .4, z, g);
         mesh(B(w + 2.5, 2.2, d), pickOf(LIME), s * (face + w / 2 - 1.2), h - .8, z, g);
         mesh(B(.12, rnd(.6, 1.4), rnd(1.2, 2.8)), 0x6a9450, s * (face - .03), rnd(.5, 3), z + rnd(-2, 2), g);
@@ -1422,14 +1630,17 @@ window.__boot = function () {
       mesh(S2(.11), c, x + ca * (.25 + len * .45), t + len * .85, z + sa * (.25 + len * .45), g); }
   }
   function seaFan(g, x, z) {
+    if (props.coral) return branchCoral(g, x, z);
     const c = pickOf([0xb04ad8, 0xf2d300, 0xff5d8f]), p = new T.Group(); p.position.set(x, 0, z); p.rotation.y = rnd(0, 3.14); g.add(p);
     mesh(C(.05, .07, 1.0, 5), c, 0, .5, 0, p); mesh(C(.8, .8, .05, 12), c, 0, 1.6, 0, p).rotation.x = PI2;
   }
   function kelp(g, x, z) {
+    if (props.kelp) { const o = prop("kelp", rnd(.65, 1.15), rnd(0, 6.28)); o.position.set(x + Math.sign(x) * .4, -.15, z); g.add(o); return; }
     for (let i = 0; i < 6; i++) { const h = rnd(3, 6); mesh(C(.04, .06, h, 5), pickOf([0x2f9c5a, 0x49b86a, 0x3a8f4a]), x + rnd(-.5, .5), h / 2, z + rnd(-.5, .5), g).rotation.z = rnd(-.12, .12); }
   }
   function reefItem(g, x, z) {
     const r = R();
+    if (props.coral && r < .17 && Math.abs(x) > 4.6) { const c = prop("coral", rnd(.7, 1.5), -Math.sign(x) * PI2 * rnd(.4, 1)); c.position.set(x + Math.sign(x) * .5, -.2, z); g.add(c); return; }
     if (r < .26) branchCoral(g, x, z);
     else if (r < .44) mesh(S2(rnd(.5, 1.2)), pickOf([0xf2a65a, 0xe88aa8, 0xd9c36a]), x, .25, z, g).scale.set(1, .6, 1);
     else if (r < .58) seaFan(g, x, z);
@@ -1517,8 +1728,9 @@ window.__boot = function () {
       const spots = [];
       for (let r = 0; r < 3; r++) for (let z = o.back - 6; z > o.jl + PH + 4; z -= rnd(1.45, 2.1) * (r === 2 ? 2.2 : 1))        // the crowd, facing the road (back row sparser)
         spots.push([s * (4.6 + r * 1.3) + rnd(-.2, .2), .5 + r * .55, z, s * PI2 + rnd(-.35, .35)]);
-      addCrowd(g, spots);
+      addCrowd(g, lite() ? spots.filter((q, i) => i % 3) : spots);   // a slightly thinner crowd on light graphics
       for (let z = o.back - 8; z > o.jl + 20; z -= rnd(10, 14)) { const w = rnd(6, 9), hgt = rnd(7, 11);        // painted shopfronts behind the stands
+        if (props.shop) { const b = colonial(s, rnd(7.4, 9)); b.position.set(s * 12.4, 0, z); g.add(b); continue; }
         mesh(B(4, hgt, w), pickOf(COLONIAL), s * 11.5, hgt / 2, z, g); mesh(B(4.3, .3, w + .3), 0xffffff, s * 11.5, hgt, z, g); }
     }
     for (let z = o.back - 10; z > o.jl + 12; z -= 12) {                                   // bunting strung across the road
@@ -1555,7 +1767,8 @@ window.__boot = function () {
     wreckRuins(g, o);
   }
   function wreckRuins(g, o) {
-    for (let z = o.back - 20; z > o.jl - 5; z -= rnd(30, 45)) { const s = pickOf([-1, 1]), x = s * rnd(10, 16);           // a sunken hull's ribs poking out of the sea
+    for (let z = o.back - 20; z > o.jl - 5; z -= rnd(30, 45)) { const s = pickOf([-1, 1]), x = s * rnd(10, 16);
+      if (props.ship) { const sh = prop("ship", rnd(.85, 1.15), rnd(0, 6.28)); sh.position.set(s * rnd(17, 23), -1.6, z); sh.rotation.z = rnd(-.16, .16); g.add(sh); continue; }           // a sunken hull's ribs poking out of the sea
       for (let i = 0; i < 6; i++) { const rb = mesh(new T.TorusGeometry(2.2, .14, 6, 12, Math.PI), 0x3d2a1a, x, -.7, z + i * .9, g); rb.rotation.set(0, PI2, 0); rb.scale.set(1, 1.2 - Math.abs(i - 2.5) * .12, 1); }
       mesh(B(.3, .3, 5.2), 0x3d2a1a, x, -.6, z + 2.25, g); }
     { const z = o.back - rnd(20, 60), s = pickOf([-1, 1]), x = s * 4.6;                                                    // an anchor propped on the deck
@@ -1572,6 +1785,7 @@ window.__boot = function () {
   /* ---------- Pig Beach, Exuma: bright sand, turquoise water and the famous swimming pigs ---------- */
   function pigMesh(g, x, z, sc = 1, ry = 0) {
     const p = new T.Group(); p.position.set(x, 0, z); p.rotation.y = ry; p.scale.setScalar(sc); g.add(p);
+    if (props.pig) { p.add(prop("pig", 1, Math.PI)); return p; }
     ell(.55, 0xf4b8b0, 0, .62, 0, p, .85, .75, 1.25); ell(.34, 0xf4b8b0, 0, .82, -.68, p); ell(.16, 0xe89a92, 0, .76, -.98, p, 1, .8, .5);
     for (const s of [-1, 1]) { ell(.12, 0xe89a92, s * .2, 1.1, -.62, p, .6, 1, .4); mesh(cap(.09, .08, .3), 0xe8a49c, s * .25, .34, -.35, p); mesh(cap(.09, .08, .3), 0xe8a49c, s * .25, .34, .4, p);
       ell(.05, 0x111111, s * .13, .9, -.95, p); }
@@ -1619,7 +1833,7 @@ window.__boot = function () {
   }
   function killObj(o) {
     scene.remove(o);
-    o.traverse(c => { if (c.geometry && !c.geometry.userData.shared) c.geometry.dispose(); if (c.material && c.material.userData && c.material.userData.own) c.material.dispose(); });
+    o.traverse(c => { if (c.geometry && !c.geometry.userData.shared) c.geometry.dispose(); if (c.isInstancedMesh) c.dispose(); if (c.material && c.material.userData && c.material.userData.own) c.material.dispose(); });
   }
 
   /* ---------- environment: sky colours, fog and ambient effects follow the theme of the road you're on ---------- */
@@ -1799,7 +2013,8 @@ window.__boot = function () {
   // object pool: obstacles are recycled instead of cloned and thrown away
   const obsPool = { coral: [], crate: [], limbo: [] };
   const takeObs = t => obsPool[t].pop() || TPL[t].clone();
-  const dropObs = o => { scene.remove(o.m); obsPool[o.type].push(o.m); };
+  function obstacleProps() { for (const k of ["coral", "crate"]) if (props[k]) { TPL[k] = propHolder(prop(k)); obsPool[k].length = 0; obs.forEach(o => { if (o.type === k) o.stale = true; }); } }
+  const dropObs = o => { scene.remove(o.m); if (!o.stale) obsPool[o.type].push(o.m); };
   Object.values(TPL).forEach(g => g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }));
 
   /* ================= quick-time threats ================= */
@@ -1862,7 +2077,7 @@ window.__boot = function () {
   }
   const starM = new T.MeshBasicMaterial({ color: 0xffd23f });
   function dizzy(parent, y) {
-    const g = new T.Group(); g.position.y = y; parent.add(g); for (let i = 0; i < 4; i++) { const s = new T.Mesh(starG, starM); const a = i / 4 * 6.28; s.position.set(Math.cos(a) * .5, 0, Math.sin(a) * .5); g.add(s); }
+    const g = new T.Group(); g.position.y = model.starY || y; parent.add(g); for (let i = 0; i < 4; i++) { const s = new T.Mesh(starG, starM); const a = i / 4 * 6.28; s.position.set(Math.cos(a) * .5, 0, Math.sin(a) * .5); g.add(s); }
     fx.push({ o: g, t: 0, life: 9, up: (o, k, dt) => { o.rotation.y += dt * 5; o.children.forEach((c, i) => { c.position.y = Math.sin(o.rotation.y * 2 + i) * .08; }); } });
   }
   function updateFxList(dt) {
@@ -2234,6 +2449,12 @@ window.__boot = function () {
       m.legs[0].rotation.z = -.06; m.legs[1].rotation.z = .06; m.head.rotation.set(-.05, .15, -.1); }
     else if (m.stance === "cross") { for (const i of [0, 1]) { const s = i ? 1 : -1; m.arms[i].rotation.set(.35, 0, -s * .3); m.elbows[i].rotation.set(1.7, 0, -s * 1.15); }
       m.legs[0].rotation.z = -.1; m.legs[1].rotation.z = .1; m.head.rotation.set(.05, -.1, 0); }
+    else if (m.stance === "cross2") { for (const i of [0, 1]) { const s = i ? 1 : -1; m.arms[i].rotation.set(.12, 0, s * .1); m.elbows[i].rotation.set(.35, 0, -s * .1); }
+      m.legs[0].rotation.z = -.1; m.legs[1].rotation.z = .1; m.head.rotation.set(-.04, .12, 0); }
+    else if (m.stance === "shaka") { m.arms[0].rotation.set(.1, 0, -.05); m.elbows[0].rotation.set(.3, 0, 0); m.arms[1].rotation.set(.35, 0, .45); m.elbows[1].rotation.set(2.1 + Math.sin(t * 5) * .05, 0, .3 + Math.sin(t * 5) * .18);
+      m.legs[0].rotation.z = -.08; m.legs[1].rotation.z = .08; m.head.rotation.set(-.03, -.08, .06); m.torso.rotation.z = .03; }
+    else if (m.stance === "hip2") { m.arms[1].rotation.set(-.15, 0, .55); m.elbows[1].rotation.set(.25, 0, -1.55); m.arms[0].rotation.set(.05, 0, -.05); m.elbows[0].rotation.set(.3, 0, 0);
+      m.hips.rotation.z = .07; m.torso.rotation.z = -.09; m.legs[0].rotation.z = -.12; m.legs[1].rotation.z = -.03; m.head.rotation.set(0, -.1, .1); }
     else { m.arms[1].rotation.set(0, 0, .55); m.elbows[1].rotation.set(.3, 0, -1.6); m.arms[0].rotation.set(.1, 0, -.12); m.elbows[0].rotation.set(.35, 0, 0);
       m.hips.rotation.z = .08; m.torso.rotation.z = -.1; m.legs[0].rotation.set(.12, 0, -.05); m.knees[0].rotation.x = -.18; m.head.rotation.set(0, -.1, .12);
       if (m.hair) m.hair.rotation.x = Math.sin(t * 1.4) * .04; }
@@ -2435,6 +2656,7 @@ window.__boot = function () {
     if (mode === "dying" && dieKind === "owl") {}
     owl.visible = mode !== "menu";
     lineup.visible = mode === "menu";
+    if (mode === "menu") ORDER.forEach(k => syncSkin(models[k])); else if (mode !== "over") syncSkin(model);
     { const on = stageOn(); if (on) buildStage(); stage.visible = on; leg.g.visible = !on; if (on || stage.userData.was) obs.forEach(o => { o.m.visible = !on; }); stage.userData.was = on; }
     if (mode === "menu") {
       const a = cam.aspect, hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * a), dz = Math.max(3.9, Math.min(9, 2.6 / Math.tan(hf)));
@@ -2459,7 +2681,7 @@ window.__boot = function () {
     if (mode === "run") drawHud();
     pBlob.visible = mode !== "menu" && P.visible && P.position.y > -.5;
     if (pBlob.visible) { const hh = Math.max(0, P.position.y); pBlob.position.set(P.position.x, .03, P.position.z); pBlob.scale.setScalar(1 + hh * .25); pBlob.material.opacity = Math.max(.15, 1 - hh * .35); }
-    renderFrame();
+    propTime.value = now; cullChunks(); renderFrame();
     perf(t);
   }
 
@@ -2530,6 +2752,7 @@ window.__boot = function () {
 
   /* ---------- flow between menu, run and game over ---------- */
   function start() {
+    settleSkins(true);
     previewTheme = null; drawer.classList.add("hidden"); closeSide(); menuOnly.forEach(b => b.classList.add("hidden"));
     reset(!tutDone);
     if (!tutDone) { S.tut = { step: 0, t: 0, lanes: 0 }; S.qAt = 1e9; S.owl.next = 1e9; S.bossAt = 1e9; } slots[pick].remove(model.g); P.add(model.g); model.g.position.set(0, 0, 0); model.g.rotation.set(0, 0, 0); model.g.scale.setScalar(model.sc);
@@ -2552,7 +2775,7 @@ window.__boot = function () {
   }
   function toMenu() {
     P.remove(model.g); slots[pick].add(model.g); model.g.position.set(0, 0, 0); model.g.rotation.set(0, 0, 0); model.g.scale.setScalar(model.sc);
-    reset(); mode = "menu"; menuT = 0; renderOutfits(); renderMaps(); menuOnly.forEach(b => b.classList.remove("hidden")); hint.classList.add("hidden"); over.classList.add("hidden"); hud.classList.add("hidden"); menu.classList.remove("hidden"); $("mbest").textContent = "Best " + best + " m"; btn.focus();
+    reset(); mode = "menu"; settleSkins(!skinsPending); menuT = 0; renderOutfits(); renderMaps(); menuOnly.forEach(b => b.classList.remove("hidden")); hint.classList.add("hidden"); over.classList.add("hidden"); hud.classList.add("hidden"); menu.classList.remove("hidden"); $("mbest").textContent = "Best " + best + " m"; btn.focus();
   }
   function again() { P.remove(model.g); slots[pick].add(model.g); start(); }
 
@@ -2613,8 +2836,8 @@ window.__boot = function () {
   if (window.visualViewport) visualViewport.addEventListener("resize", refit);
   if (window.ResizeObserver) new ResizeObserver(refit).observe(wrap);
 
-  applyGfx(false); choose(pick); renderMaps(); setMap(mapSel); reset(); resize(); $("mbest").textContent = "Best " + best + " m"; requestAnimationFrame(frame);
-  window.__game = { get S() { return S; }, get leg() { return leg; }, get legs() { return legs; }, get mode() { return mode; }, move, jump, slide, start, die, startQte, toMenu, pow, get info() { return renderer.info.render; } };
+  applyGfx(false); choose(pick); renderMaps(); setMap(mapSel); reset(); resize(); $("mbest").textContent = "Best " + best + " m"; requestAnimationFrame(frame); loadSkins();
+  window.__game = { get S() { return S; }, get leg() { return leg; }, get legs() { return legs; }, get mode() { return mode; }, move, jump, slide, start, die, startQte, toMenu, pow, testPose(n, v) { S.h = n === "jump" ? 1 : n === "fall" ? .6 : 0; S.vy = n === "jump" ? 6 : -4; S.slide = n === "slide" ? 1 : 0; S.swing = n === "vine" ? 1 : 0; S.hangA = 0; S.t = v; S.landT = S.takeT = 9; S.inv = 0; if (n === "menu") { model.g.rotation.x = 0; model.g.position.y = 0; stance(model, v, true); } else pose(0); syncSkin(model); }, choose, setOutfit, models, props, gpu() { renderer.setRenderTarget(null); renderer.render(scene, cam); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }; }, get model() { return model; }, skins, get info() { return renderer.info.render; } };
 };
 if (window.THREE) window.__boot();
 </script>
