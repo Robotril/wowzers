@@ -1423,7 +1423,11 @@ window.__boot = function () {
       #endif
       float r = fract(sin(dot(floor(ip.xz * 8.0), vec2(12.99, 78.23))) * 43758.5), wl = smoothstep(.52, .42, q.y), th = ${kind === 2 ? ".17" : ".125 + max(0.0, .8 - q.y) * .25"}, wa = smoothstep(th, th + .045, abs(q.x)) * step(${kind === 2 ? ".55" : ".42"}, q.y);
       vec3 hip = vec3(sd * .07, .5, 0.0), sh = vec3(sd * .13, .79, 0.0), knee = vec3(sd * .1, .27, 0.0);
-      ${walk ? `float ph = ip.z * 4.2, sw = sin(ph) * sd, kb = max(0.0, cos(ph) * sd) * .8 * smoothstep(.31, .23, q.y);
+      ${walk ? `float face = 1.0;
+      #ifdef USE_INSTANCING
+        face = normalize(instanceMatrix[2].xyz).z;   // which way they walk; steps shrink to nothing while they turn round
+      #endif
+      float ph = ip.z * 4.2 * sign(face), am = abs(face), sw = sin(ph) * sd * am, kb = max(0.0, cos(ph) * sd) * .8 * am * smoothstep(.31, .23, q.y);
       q = knee + rX(q - knee, kb); n = rX(n, kb);
       q = hip + rX(rZ(q - hip, -sd * .13 * wl), -sw * .48 * wl); n = rX(n, -sw * .48 * wl);
       q = sh + rX(rZ(q - sh, -sd * .62 * wa), sw * .5 * wa); n = rX(rZ(n, -sd * .62 * wa), sw * .5 * wa);
@@ -1985,10 +1989,10 @@ window.__boot = function () {
   const pedD = new T.Object3D();
   function updateLife(dt) {
     for (const l of legs) if (l.peds) for (const p of l.peds) {
-      if (p.im) { p.z += p.dir * p.sp * dt; if (p.z < p.min || p.z > p.max) { p.dir *= -1; p.z = Math.max(p.min, Math.min(p.max, p.z)); }
-        pedD.position.set(p.x, .1, p.z); pedD.rotation.set(0, p.dir > 0 ? 0 : Math.PI, 0); pedD.scale.setScalar(p.sc); pedD.updateMatrix(); p.im.setMatrixAt(p.i, pedD.matrix); p.im.instanceMatrix.needsUpdate = true; continue; }
-      const z = p.g.position.z + p.dir * p.sp * dt; p.g.position.z = z;
-      if (z < p.min || z > p.max) { p.dir *= -1; p.g.rotation.y = p.dir > 0 ? Math.PI : 0; }
+      if (p.z == null) p.z = p.g.position.z; if (p.z < p.min) p.dir = 1; else if (p.z > p.max) p.dir = -1;
+      const want = p.dir > 0 ? 0 : Math.PI; if (p.yaw == null) p.yaw = want; p.yaw += Math.max(-3 * dt, Math.min(3 * dt, want - p.yaw)); p.z += Math.cos(p.yaw) * p.sp * dt;   // slow down, turn on the spot, walk back
+      if (p.im) { pedD.position.set(p.x, .1, p.z); pedD.rotation.set(0, p.yaw, 0); pedD.scale.setScalar(p.sc); pedD.updateMatrix(); p.im.setMatrixAt(p.i, pedD.matrix); p.im.instanceMatrix.needsUpdate = true; continue; }
+      p.g.position.z = p.z; p.g.rotation.y = p.yaw + Math.PI;
       const w = Math.sin(S.t * 7 * p.sp + p.ph) * .5; p.legs[0].rotation.x = w; p.legs[1].rotation.x = -w; p.arms[0].rotation.x = -w * .8; p.arms[1].rotation.x = w * .8;
     }
   }
@@ -2207,7 +2211,7 @@ window.__boot = function () {
     legs.forEach(l => killObj(l.g)); legs = []; if (S && S.nextLeg) killObj(S.nextLeg.g);
     endLesson(); obs.forEach(dropObs); obs = []; if (S && S.q && S.q.obj) scene.remove(S.q.obj); clearFx();
     S = { dist: 0, v: 14, lane: 0, target: 0, h: 0, vy: 0, slide: 0, t: 0, lean: 0, gap: .6, inv: 0, slow: 0, shake: 0, pending: 0, waterZ: 0, sink: 0,
-          legT: 0, zoneT: 0, nextLeg: null, nextTheme: "beach", ts: 1, q: null, qAt: 70 + R() * 40, swing: 0, hang: null, hangA: 0, tq: null, legJob: null, bonus: 0, combo: 0, nmLast: -9, nmTotal: 0, landT: 9, takeT: 9, fovKick: 0, mapDist: {}, qWins: 0, laneT: -9, slideT: -9, nmSlow: 0, owl: { st: "chase", t: 0, next: 11 + R() * 5 }, boss: null, bossAt: 2000, cyc: .05 };
+          legT: 0, lv: 0, ph: 0, zoneT: 0, nextLeg: null, nextTheme: "beach", ts: 1, q: null, qAt: 70 + R() * 40, swing: 0, hang: null, hangA: 0, tq: null, legJob: null, bonus: 0, combo: 0, nmLast: -9, nmTotal: 0, landT: 9, takeT: 9, fovKick: 0, mapDist: {}, qWins: 0, laneT: -9, slideT: -9, nmSlow: 0, owl: { st: "chase", t: 0, next: 11 + R() * 5 }, boss: null, bossAt: 2000, cyc: .05 };
     dcam = null; if (typeof tgtRing !== "undefined") tgtRing.visible = false;
     const qTheme = new URLSearchParams(location.search).get("theme");
     leg = makeLeg(tutorial ? 250 : 130, 14, qTheme in THEMES ? qTheme : previewTheme && mode === "menu" ? previewTheme : THEMES[mapSel] && mapOpen(mapSel) ? mapSel : pickOf(openThemes())); scene.add(leg.g); legs.push(leg); if (!tutorial) populate(-40, jzNow() + 24); seedSharks(); camYaw = 0; pYaw = 0;
@@ -2239,7 +2243,7 @@ window.__boot = function () {
     leg = S.nextLeg || (S.legJob ? runAll(S.legJob) : makeLeg(110 + R() * 60, 0, S.nextTheme)); S.nextLeg = null; S.legJob = null; leg.g.position.set(0, 0, -PH); scene.add(leg.g); legs.push(leg);
     populate(-30, jzNow() + 24);
     S.nextTheme = pickTheme(leg.theme); S.legT = S.t; if (leg.theme !== old.theme) showZone();
-    camYaw += th; pYaw += th; S.lane = 0; S.target = 0; S.lean = 0; S.pending = 0; S.tq = null; S.ts = 1; S.qAt = Math.max(S.qAt, S.dist + 35);
+    camYaw += th; pYaw += th; S.lane = 0; S.lv = 0; S.target = 0; S.lean = 0; S.pending = 0; S.tq = null; S.ts = 1; S.qAt = Math.max(S.qAt, S.dist + 35);
     hint.classList.add("hidden");
     if (!turnTaught) { turnTaught = true; try { localStorage.setItem("bbTurned", "1"); } catch (e) {} }
   }
@@ -2422,7 +2426,7 @@ window.__boot = function () {
     mode = "dying"; dieKind = kind; dieT = 0; P.visible = true; tgtRing.visible = false; S.boss = null; S.stars = S.splashed = S.hitDone = false;
     hint.classList.add("hidden"); qEl.classList.add("hidden"); S.ts = 1; dieSpot.copy(P.position); buzz([60, 40, 90]);
     const sd = S.q ? S.q.side || 1 : 1;   // camera cuts to a side view so you can see what got you
-    dcam = { shark: [-sd * 4.2, 2.6, 5.2, sd * 1.2, 1, -1], crab: [2.6, 1.3, 2.9, .2, .6, -.4], car: [5.2, 2.5, 2.2, 0, 1, -1.2], pig: [-sd * 4.5, 2.2, 3.8, sd * .8, .9, -.6],
+    dcam = { shark: [-sd * 4.2, 2.6, 5.2, sd * 1.2, 1, -1], crab: [2.6, 1.3, 2.9, .2, .6, -.4], car: [5.8, 2.6, 3.4, 0, 1, .5], pig: [sd * .6, 2.5, 6.6, -sd * .9, .9, 0],
              banner: [3.4, 2.4, 4.2, 0, 1.2, -.8], mast: [3.6, 2.2, 3.6, 0, .8, -1] }[kind] || null;
     if (kind === "owl") { S.gap = 0; hoot(); creepSfx(); pow(POW.owl); }
     else if (kind === "wall") { S.shake = .5; sfx("thud"); }
@@ -2432,9 +2436,13 @@ window.__boot = function () {
   function updateDeath(dt) {
     dieT += dt; const t = dieT, m = model, q = S.q;
     const flail = (f = 1) => { m.legs[0].rotation.x = Math.sin(t * 22) * .9 * f; m.legs[1].rotation.x = -Math.sin(t * 22) * .9 * f; m.arms[0].rotation.x = -2 + Math.sin(t * 25) * .6; m.arms[1].rotation.x = -2 - Math.sin(t * 25) * .6; };
+    const limp = () => { const k = Math.min(1, dt * 9), to = (j, x, z) => { j.rotation.x += (x - j.rotation.x) * k; j.rotation.y += (0 - j.rotation.y) * k; j.rotation.z += (z - j.rotation.z) * k; };   // out cold: everything relaxes and flops open
+      [0, 1].forEach(i => { const sd = i ? 1 : -1; to(m.arms[i], i ? .5 : .15, sd * 1.25); to(m.elbows[i], i ? .9 : .3, 0); to(m.legs[i], i ? .35 : -.02, sd * .2); to(m.knees[i], i ? -.75 : -.1, 0); to(m.feet[i], -.3, sd * .3); }); to(m.torso, 0, 0); to(m.head, .1, .35); to(m.hips, 0, 0); };
+    // a body in the air spins about its middle, not its feet: x, y, z is where the middle is, a the spin
+    const spin = (x, y, z, a, axis) => { const c = .95; P.rotation[axis] = a; P.position.set(x + (axis === "z" ? c * Math.sin(a) : 0), y - c * Math.cos(a), z - (axis === "x" ? c * Math.sin(a) : 0)); };
     const hit = (word, ...snd) => { if (S.hitDone) return; S.hitDone = true; pow(word); snd.forEach(sfx); buzz(70); S.shake = Math.max(S.shake, .35); };
     if (dieKind === "owl") {
-      if (t < .35) { owl.position.z += (P.position.z + .4 - owl.position.z) * Math.min(1, dt * 14); owl.position.x += (P.position.x - owl.position.x) * Math.min(1, dt * 14);
+      if (t < .35) { owl.position.z += (P.position.z + .4 - owl.position.z) * Math.min(1, dt * 14); owl.position.x += (P.position.x - owl.position.x) * Math.min(1, dt * 14); owl.position.y += (0 - owl.position.y) * Math.min(1, dt * 14);
         owlRig.wings[0].rotation.z = -1.6; owlRig.wings[1].rotation.z = 1.6; }
       else { const k = t - .35; owl.position.y = k * k * 3 + k * 2; owl.position.z -= dt * 3;
         owlRig.wings[0].rotation.z = -1.2 - Math.sin(t * 16) * .9; owlRig.wings[1].rotation.z = 1.2 + Math.sin(t * 16) * .9;
@@ -2443,8 +2451,9 @@ window.__boot = function () {
       if (t < .12) legs.forEach(l => { l.g.position.z += 9 * dt; });
       if (t > .1) hit("BONK!");
       const k = Math.min(1, t / .25); P.scale.set(1 + .25 * (1 - Math.abs(1 - k * 2)), 1, 1 - .55 * Math.max(0, 1 - Math.abs(t - .2) * 6));
-      if (t > .3) { P.rotation.x = Math.max(-1.45, P.rotation.x - dt * 5); P.position.z = dieSpot.z + Math.min(1, (t - .3) * 3) * 1.1; P.position.y = Math.max(0, Math.sin(Math.min(1, (t - .3) * 2.5) * Math.PI) * .6); }
-      if (t > .55 && !S.stars) { S.stars = true; dizzy(m.head, .7); sfx("thud"); }
+      if (t > .22) limp();
+      if (t > .3) { P.rotation.x = Math.min(1.5, P.rotation.x + dt * (2 + (t - .3) * 14)); P.position.z = dieSpot.z + Math.min(1, (t - .3) * 3) * 1.1; P.position.y = Math.max(0, Math.sin(Math.min(1, (t - .3) * 2.5) * Math.PI) * .6) + Math.min(.14, (t - .3) * .4); }   // bounces off and lands flat on the back
+      if (t > .72 && !S.stars) { S.stars = true; dizzy(m.head, .7); sfx("thud"); }
     } else if (dieKind === "sea" || dieKind === "vine") {
       const water = dieKind === "sea" ? -.7 : -.2;
       if (t < .4) legs.forEach(l => { l.g.position.z += S.v * dt * (1 - t * 2); });
@@ -2473,7 +2482,7 @@ window.__boot = function () {
           m.legs[1].rotation.x = .9; m.knees[1].rotation.x = -1.9; m.legs[0].rotation.x = Math.sin(t * 18) * .2;
           m.arms[0].rotation.set(.9, 0, .5); m.arms[1].rotation.set(.9, 0, -.5); m.elbows[0].rotation.x = .3; m.elbows[1].rotation.x = .3; m.head.rotation.x = .5;
           u.pin1.rotation.z = .1; }
-        else { P.rotation.x = Math.max(-1.45, P.rotation.x - dt * 5); P.position.y = 0; if (!S.stars) { S.stars = true; dizzy(m.head, .7); sfx("thud"); }
+        else { limp(); P.rotation.x = Math.min(1.5, P.rotation.x + dt * (2 + (t - 1.5) * 14)); P.rotation.y *= 1 - Math.min(1, dt * 8); P.position.y += (.14 - P.position.y) * Math.min(1, dt * 8); if (!S.stars) { S.stars = true; dizzy(m.head, .7); sfx("thud"); }
           [-1, 1].forEach(s => { u["pin" + s].rotation.z = s * (.2 + Math.max(0, Math.sin(t * 16)) * .7); }); o.rotation.z = Math.sin(t * 10) * .15; }   // victory dance
       } else [-1, 1].forEach(s => { u["pin" + s].rotation.z = s * .8; });
     } else if (dieKind === "car") {
@@ -2481,24 +2490,24 @@ window.__boot = function () {
       if (t < .14) { o.position.lerp(tv.set(dieSpot.x, 0, dieSpot.z - 2.35), Math.min(1, dt * 16)); o.rotation.y += (Math.PI - o.rotation.y) * Math.min(1, dt * 16); }
       else if (t < .45) { hit("BAM!", "thud"); }                                                          // freeze-frame on impact
       else { const k = Math.min(t - .45, 1.0); if (!S.honk) { S.honk = true; sfx("honk"); }
-        P.position.set(dieSpot.x + k * .6, Math.max(0, 7 * k - 7 * k * k), dieSpot.z + k * 3.6); P.rotation.x = -k * 7; P.rotation.z = k * 1.5; flail();
-        if (t > 1.45) { P.rotation.set(-1.5, P.rotation.y, 0); P.position.y = 0; if (!S.stars) { S.stars = true; sfx("thud"); dizzy(m.head, .7); S.shake = .3; } } }
+        spin(dieSpot.x + k * .5, .95 - .8 * k + 6.4 * k * (1 - k), dieSpot.z + k * 2.9, k * 7.85, "x"); P.rotation.z = Math.sin(k * Math.PI) * .35; if (t <= 1.45) flail(1 - k * .5);
+        if (t > 1.45) { limp(); P.rotation.z = 0; if (!S.stars) { S.stars = true; sfx("thud"); dizzy(m.head, .7); S.shake = .3; } } }
     } else if (dieKind === "banner") {
       if (t > .05) hit("WHACK!", "thud", "ooh");
-      if (t < 1) { P.rotation.y = t * 14 * (1 - t * .6); P.position.x = dieSpot.x - (q.side || 1) * t * 1.2; flail(.5); }
-      else { P.rotation.z = Math.min(1.5, P.rotation.z + dt * 6) * -(q.side || 1); if (!S.stars) { S.stars = true; dizzy(m.head, .7); splash(P.position.x, .1, P.position.z, 0xff3d6e, 18); } }
+      if (t < 1) { P.rotation.y = Math.PI * 4 * (1 - (1 - t) * (1 - t)); P.position.x = dieSpot.x - (q.side || 1) * t * 1.2; flail(.5); }
+      else { limp(); P.rotation.y = 0; P.rotation.x = Math.min(1.5, P.rotation.x + dt * (1.5 + (t - 1) * 14)); P.position.y += (.14 - P.position.y) * Math.min(1, dt * 6); if (!S.stars) { S.stars = true; dizzy(m.head, .7); splash(P.position.x, .1, P.position.z, 0xff3d6e, 18); } }
     } else if (dieKind === "mast") {
       if (t < .2) legs.forEach(l => { l.g.position.z += S.v * dt * .6; }), q.obj.position.z += S.v * dt * .6;
       else hit("BONK!", "thud", "crack");
-      if (t > .15) { P.rotation.x = Math.min(1.45, P.rotation.x + dt * 6); P.position.z = dieSpot.z - Math.min(1, t) * 1.4; P.position.y = Math.max(0, Math.sin(Math.min(1, t * 2) * Math.PI) * .5); }
+      if (t > .15) { limp(); P.rotation.x = Math.min(1.45, P.rotation.x + dt * 6); P.position.z = dieSpot.z - Math.min(1, t) * 1.4; P.position.y = Math.max(0, Math.sin(Math.min(1, t * 2) * Math.PI) * .5); }
       if (t > .7 && !S.stars) { S.stars = true; dizzy(m.head, .7); }
     } else if (dieKind === "pig") {
       const o = q.obj, u = o.userData;
       if (t < .15) o.position.x += (dieSpot.x + q.side * .9 - o.position.x) * Math.min(1, dt * 14);
       else { hit("OINK!", "thud", "squeal"); const k = Math.min(t - .15, 1.1);
-        P.position.set(dieSpot.x - q.side * k * 4.5, Math.max(0, 6 * k - 6 * k * k), dieSpot.z); P.rotation.z = -q.side * k * 6; flail();
+        const e = k / 1.1; if (e < 1) { spin(dieSpot.x - q.side * e * 2.6, .95 - .75 * e + 6 * e * (1 - e), dieSpot.z, q.side * e * 7.85, "z"); flail(1 - e * .5); } else limp();
         o.position.x -= q.side * 3 * dt * Math.max(0, 1 - k); u.p.position.y = Math.abs(Math.sin(t * 16)) * .2;
-        if (k >= 1.1 && !S.stars) { S.stars = true; P.rotation.set(0, 0, -q.side * 1.5); splash(P.position.x, .05, P.position.z, 0xfff4dc, 14); dizzy(m.head, .7); } }
+        if (k >= 1.1 && !S.stars) { S.stars = true; splash(P.position.x, .05, P.position.z, 0xfff4dc, 14); dizzy(m.head, .7); } }
       o.rotation.y = q.side > 0 ? PI2 : -PI2;
     }
     if (t >= DIE_LEN[dieKind]) showOver();
@@ -2509,7 +2518,7 @@ window.__boot = function () {
     S.v = Math.min(14 + S.dist * .005, 36); const sp = S.v * (S.slow > 0 ? .6 : 1); S.dist += sp * dt;   // faster the further you get
     if (S.owl.st !== "stalk") S.gap = Math.min(.9, S.gap + dt * Math.max(.014, .035 - S.dist * .000012));                               // and the owl recovers less ground
     if (S.tut) tutTick(dt); else owlBrain(dt);
-    S.lane += (S.target - S.lane) * Math.min(1, 12 * dt); S.lean += ((S.target - S.lane) - S.lean) * Math.min(1, 10 * dt);
+    S.lv += ((S.target - S.lane) * 484 - S.lv * 44) * dt; S.lane += S.lv * dt; S.lean += ((S.target - S.lane) - S.lean) * Math.min(1, 10 * dt);
     if (S.swing > 0 && S.hang != null) { S.h = S.hang; S.vy = 0; }   // hanging from the vine
     else { S.vy -= 28 * dt; S.h += S.vy * dt; if (S.h <= 0) { if (S.vy < -6) { S.landT = 0; dust(S.lane * LW, 0, 7); sfx("land"); } S.h = 0; S.vy = 0; } }
     S.landT += dt; S.takeT += dt; S.mapDist[leg.theme] = (S.mapDist[leg.theme] || 0) + sp * dt;
@@ -2547,6 +2556,18 @@ window.__boot = function () {
     let w = 0; for (const o of obs) { if (o.m.position.z > 6) dropObs(o); else obs[w++] = o; } obs.length = w;   // compact in place, no new array per frame
   }
 
+  /* ---------- motion blending: when a move changes, the pose you were just in fades out over a few frames instead of being cut.
+     Only the leftover difference fades, so each move still plays at full strength and controls answer instantly. ---------- */
+  const mkBlend = refs => ({ refs, raw: null, shown: refs.map(([o, k]) => o[k]), off: refs.map(() => 0), key: null });
+  const blendIn = b => { if (b.raw) b.refs.forEach(([o, k], i) => { o[k] = b.raw[i]; }); };      // hand the move its own values back
+  function blendOut(b, key, dt, tau) {
+    const f = Math.exp(-dt / tau), cut = key !== b.key; b.key = key; b.raw = b.raw || [];
+    for (let i = 0; i < b.refs.length; i++) { const r = b.refs[i], v = r[0][r[1]]; b.raw[i] = v; if (cut) b.off[i] = b.shown[i] - v; b.off[i] *= f; b.shown[i] = r[0][r[1]] = v + b.off[i]; }
+  }
+  const modelBlend = m => m.mo || (m.mo = mkBlend([...[...m.arms, ...m.elbows, ...m.legs, ...m.knees, ...m.feet, m.torso, m.head, m.hips, ...(m.hair ? [m.hair] : [])].flatMap(j => [[j.rotation, "x"], [j.rotation, "y"], [j.rotation, "z"]]),
+    [m.hips.position, "x"], [m.hips.position, "y"], [m.g.rotation, "x"], [m.g.position, "y"], [m.g.position, "z"]]));
+  const hump = (t, d) => t < d ? Math.sin(Math.PI * Math.sqrt(t / d)) : 0;   // quick hit, soft release
+
   /* ---------- poses: running, plus a relaxed stance per character on the menu ---------- */
   function resetJoints(m) { [...m.arms, ...m.elbows, ...m.legs, ...m.knees, ...m.feet].forEach(j => j.rotation.set(0, 0, 0)); m.torso.rotation.set(0, 0, 0); m.head.rotation.set(0, 0, 0);
     m.hips.rotation.set(0, 0, 0); m.hips.position.set(0, 1.9, 0); if (m.hair) m.hair.rotation.set(0, 0, 0); }
@@ -2583,42 +2604,49 @@ window.__boot = function () {
     }
   }
   function pose(dt) {
-    const m = model, run = mode === "run", s = run ? Math.sin(S.t * 12) : 0, air = S.h > .05, sl = run && S.slide > 0 && !air;
+    const m = model, run = mode === "run", air = S.h > .05, sl = run && S.slide > 0 && !air, fast = Math.min(1, Math.max(0, S.v - 14) / 22), trip = Math.min(1, S.slow / .6), bl = modelBlend(m);
+    S.ph += dt * (11 + fast * 6) * (S.slow > 0 ? .8 : 1);   // legs turn over faster as you speed up, so feet don't skate
+    const s = Math.sin(S.ph), c = Math.cos(S.ph);
     resetJoints(m);
-    const c = run ? Math.cos(S.t * 12) : 0;
     if (S.swing > 0) { const a = S.hangA || 0;   // both hands on the vine above, legs trailing the swing
       m.arms[0].rotation.set(-3.0 - a * .3, 0, .12); m.arms[1].rotation.set(-3.0 - a * .3, 0, -.12); m.elbows[0].rotation.x = m.elbows[1].rotation.x = .15;
       m.legs[0].rotation.x = .5 - a * .8; m.legs[1].rotation.x = .2 - a * .8; m.knees[0].rotation.x = -.7; m.knees[1].rotation.x = -1.0; m.torso.rotation.x = -a * .4; }
     else if (sl) {   // slide: lean back, lead leg straight out, trailing leg tucked, one hand trailing on the ground
-      m.legs[0].rotation.x = 1.45; m.knees[0].rotation.x = -.12; m.feet[0].rotation.x = -.4; m.legs[1].rotation.x = .5; m.knees[1].rotation.x = -1.7;
-      m.arms[0].rotation.set(.7, 0, -.5); m.elbows[0].rotation.x = .9; m.arms[1].rotation.set(-.6, 0, .9); m.elbows[1].rotation.x = .2; m.head.rotation.x = -.75; m.torso.rotation.x = .1;
+      const sh = Math.sin(S.t * 34) * .02;   // a little shudder from the ground
+      m.legs[0].rotation.x = .42 + sh; m.knees[0].rotation.x = -.08; m.feet[0].rotation.x = .1; m.legs[1].rotation.set(.75, 0, .3); m.knees[1].rotation.x = -1.95; m.feet[1].rotation.x = -.5;
+      m.arms[0].rotation.set(-.75, 0, -.35); m.elbows[0].rotation.x = .15; m.arms[1].rotation.set(1.1, 0, .5); m.elbows[1].rotation.x = .5; m.torso.rotation.x = -.3 + sh; m.head.rotation.x = -.55;
     }
-    else if (air) {   // jump: tuck on the way up, reach down for the landing, arms out for balance
-      const up = S.vy > 0, k = Math.max(0, Math.min(1, S.vy / 10));
-      m.legs[0].rotation.x = up ? .9 + k * .3 : .45; m.legs[1].rotation.x = up ? .2 : -.15;
-      m.knees[0].rotation.x = up ? -1.6 : -.45; m.knees[1].rotation.x = up ? -1.1 : -.3; m.feet[0].rotation.x = up ? .3 : -.25; m.feet[1].rotation.x = up ? .5 : -.2;
-      m.arms[0].rotation.set(up ? -2.4 : -.6, 0, up ? -.25 : -1.0); m.arms[1].rotation.set(up ? -2.1 : -.4, 0, up ? .25 : 1.0);
-      m.elbows[0].rotation.x = up ? .4 : .5; m.elbows[1].rotation.x = up ? .5 : .5; m.torso.rotation.x = up ? -.25 : .05; m.head.rotation.x = up ? .2 : .05;
+    else if (air) {   // jump: tuck on the way up, unfold over the top, reach down for the landing with arms out for balance
+      const u0 = Math.max(0, Math.min(1, (S.vy + 5) / 10)), u = u0 * u0 * (3 - 2 * u0), mix = (dn, up) => dn + (up - dn) * u;
+      m.legs[0].rotation.x = mix(.45, 1.1); m.legs[1].rotation.x = mix(-.15, .2);
+      m.knees[0].rotation.x = mix(-.45, -1.6); m.knees[1].rotation.x = mix(-.3, -1.1); m.feet[0].rotation.x = mix(-.25, .3); m.feet[1].rotation.x = mix(-.2, .5);
+      m.arms[0].rotation.set(mix(.5, -.9), 0, mix(-1.15, -.35)); m.arms[1].rotation.set(mix(.7, 2.5), 0, mix(1.15, .2));   // the arm opposite the lead knee drives up
+      m.elbows[0].rotation.x = mix(.5, .4); m.elbows[1].rotation.x = .5; m.torso.rotation.x = mix(.05, -.25); m.head.rotation.x = mix(.05, .2);
     }
     else {   // run: stride with knee lift, foot roll from heel strike to toe push, hip sway, arms swinging slightly across the body
-      m.legs[0].rotation.x = s * .85; m.legs[1].rotation.x = -s * .85;
+      const st = .8 + fast * .2; m.legs[0].rotation.x = s * st; m.legs[1].rotation.x = -s * st;
       m.knees[0].rotation.x = -(.25 + 1.25 * Math.max(0, c)); m.knees[1].rotation.x = -(.25 + 1.25 * Math.max(0, -c));
       m.feet[0].rotation.x = -s * .35 + Math.max(0, -c) * .45; m.feet[1].rotation.x = s * .35 + Math.max(0, c) * .45;
       m.arms[0].rotation.set(-s * .85, -s * .18, -.08); m.arms[1].rotation.set(s * .85, -s * .18, .08);
       m.elbows[0].rotation.x = 1.25 - s * .25; m.elbows[1].rotation.x = 1.25 + s * .25;
       m.hips.position.y = 1.9 + Math.abs(c) * .09; m.hips.position.x = s * .035; m.hips.rotation.y = -s * .1; m.hips.rotation.z = -s * .04;
-      m.torso.rotation.y = s * .22; m.torso.rotation.x = -.16; m.torso.rotation.z = s * .03; m.head.rotation.y = -s * .12; m.head.rotation.x = .1;
+      m.torso.rotation.y = s * .22; m.torso.rotation.x = -.16 - fast * .1; m.torso.rotation.z = s * .03; m.head.rotation.y = -s * .12; m.head.rotation.x = .1 + fast * .06;
+      if (trip > 0) {   // clipped something: pitch forward, arms windmill, then catch your balance
+        const w = Math.sin(S.t * 17), k = trip; m.torso.rotation.x -= .55 * k; m.torso.rotation.z += w * .16 * k; m.head.rotation.x += .4 * k;
+        [0, 1].forEach(i => { const sd = i ? 1 : -1; m.arms[i].rotation.x += (1.5 + sd * w * .9 - m.arms[i].rotation.x) * k; m.arms[i].rotation.z += sd * .7 * k; m.elbows[i].rotation.x += (.35 - m.elbows[i].rotation.x) * k; });
+      }
     }
     blink(m, dt);
-    if (m.hair) m.hair.rotation.x = -(Math.sin(S.t * 12) * .1 + .35);
-    const sp2 = Math.floor(S.t * 12 / Math.PI); if (sp2 !== S.stepPh) { S.stepPh = sp2; if (run && !air && !sl && S.swing <= 0) { step(leg.theme); if (SURF[leg.theme] === "sand" && !lite()) dust(S.lane * LW, .2, 1); } }   // a footstep on each foot plant
-    m.g.rotation.x = sl ? 1.05 : 0; m.g.position.y = sl ? .32 : 0;
-    { const land = Math.max(0, 1 - S.landT / .2), take = Math.max(0, 1 - S.takeT / .22), q = land * .22 - take * .14;   // squash on landing, stretch on takeoff
+    if (m.hair) m.hair.rotation.x = -(Math.sin(S.ph * 2) * .06 + .35 + fast * .2) - S.vy * .02;
+    const sp2 = Math.floor(S.ph / Math.PI + .5); if (sp2 !== S.stepPh) { S.stepPh = sp2; if (run && !air && !sl && S.swing <= 0) { step(leg.theme); if (SURF[leg.theme] === "sand" && !lite()) dust(S.lane * LW, .2, 1); } }   // a footstep on each foot plant
+    m.g.rotation.x = sl ? 1.15 : 0; m.g.position.y = sl ? .3 - 1.9 * m.sc * .41 : 0; m.g.position.z = sl ? -1.1 * m.sc : 0;   // hips drop to the ground
+    blendOut(bl, S.swing > 0 ? "swing" : sl ? "slide" : air ? "air" : trip > 0 ? "trip" : "run", dt, S.swing > 0 ? .09 : sl ? .055 : air ? .065 : .07);
+    { const q = hump(S.landT, .26) * .18 - hump(S.takeT, .24) * .13;   // squash on landing, stretch on takeoff
       m.g.scale.set(m.sc * (1 + q * .8), m.sc * (1 - q), m.sc * (1 + q * .8)); }
     if (sl && Math.floor(S.t * 12) !== Math.floor((S.t - dt) * 12)) dust(S.lane * LW, .3, 1);
     P.position.set(S.lane * LW, S.h - S.sink, 0); P.rotation.z = -S.lean * .25;
     P.visible = !(S.inv > 0) || Math.floor(S.t * 20) % 2 === 0;
-    pYaw += (0 - pYaw) * (1 - Math.exp(-11 * dt)); P.rotation.y = pYaw;
+    pYaw += (0 - pYaw) * (1 - Math.exp(-11 * dt)); P.rotation.y = pYaw - S.lv * .035;   // turn into the lane change
   }
   /* ---------- owl AI: a small state machine. It chases, and every so often picks a move based on how bold it is ---------- */
   const tgtRing = new T.Mesh(new T.RingGeometry(.55, .85, 32), new T.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: .8, depthWrite: false }));
@@ -2636,7 +2664,7 @@ window.__boot = function () {
     else if (act === "feint") { hoot(); }
     else if (act === "dive") { creepSfx(); sfx("screech"); owlSay("Dodge the dive!"); buzz([15, 40, 15]); }
   }
-  function endOwlMove() { const o = S.owl, b = bold(); o.st = "chase"; o.t = 0; o.next = S.t + Math.max(6, 16 - b * 8) + R() * 5; tgtRing.visible = false; owl.rotation.set(0, 0, 0); }
+  function endOwlMove() { const o = S.owl, b = bold(); o.st = "chase"; o.t = 0; o.next = S.t + Math.max(6, 16 - b * 8) + R() * 5; tgtRing.visible = false; }
   // the dive: a red target appears on your lane, the owl climbs ahead, then plunges; be elsewhere when it lands
   function diveStrike(lane) { if (Math.abs(S.lane - lane) < .6 && S.inv <= 0 && S.swing <= 0) { stumble(); pow("GOTCHA!"); } else nearMiss(); }
   function fanOut(k) { owlRig.fans.forEach((f, i) => { f.scale.set(1, 1 + k * .45, 1); f.rotation.z = (i ? 1 : -1) * k * .55; }); }   // primary feathers spread in an attack
@@ -2656,8 +2684,15 @@ window.__boot = function () {
       if (B.dive > tele && !B.hit) { B.hit = true; diveStrike(B.lane); }
       if (B.dive > tele + .6) { B.dive = null; B.hit = false; B.whistle = false; B.nextDive = B.t + Math.max(1, 2.2 - B.dives * .08); tgtRing.visible = false; } }
   }
-  function poseOwl(dt) {
+  const owlRefs = [[owl.position, "x"], [owl.position, "y"], [owl.position, "z"], [owl.rotation, "y"], [owlRig.wings[0].rotation, "z"], [owlRig.wings[1].rotation, "z"], [owlRig.legs[0].rotation, "x"], [owlRig.legs[1].rotation, "x"], [owlRig.head.rotation, "z"]];
+  const ss = k => (k = Math.max(0, Math.min(1, k)), k * k * (3 - 2 * k));
+  function poseOwl(dt) {   // every move flows out of the last one: turns, flight paths and wings carry over
+    const b = S.owlMo || (S.owlMo = mkBlend(owlRefs)); blendIn(b);
+    const st = S.owl.st, boss = S.boss && mode === "run", fly = boss || st !== "chase" && st !== "stalk"; moveOwl(dt); if (fly) owl.position.y -= Math.sin(S.t * 18) * .12;   // body lifts on each downbeat
+    blendOut(b, boss ? (S.boss.dive != null ? "bossdive" : "boss") : st, dt, boss ? (S.boss.dive != null ? .14 : .4) : st === "chase" ? .22 : .16);
     owlRig.head.rotation.y = Math.PI - owl.rotation.y;   // the head always turns to glare at the runner, even when the body faces them
+  }
+  function moveOwl(dt) {
     const g = S.gap, z = 2.4 + g * 8, o = S.owl, lx = S.lane * LW;
     const ring = (lane, zz, k) => { tgtRing.visible = true; tgtRing.position.set(lane * LW, .12, zz); const s = 1 + Math.sin(S.t * 18) * .12; tgtRing.scale.set(s, s, s); tgtRing.material.opacity = .45 + k * .45; };
     if (S.boss && mode === "run") {   // boss: hovers ahead of you facing back, then dives through your lane
@@ -2665,29 +2700,29 @@ window.__boot = function () {
       if (B.dive != null) { const tele = Math.max(.6, 1 - B.dives * .04), k = B.dive / tele;
         ring(B.lane, -.4, Math.min(1, k));
         if (k < 1) owl.position.set(B.lane * LW, 4.2 - k * .8, -9 + k * 2);
-        else { const d = Math.min(1, (B.dive - tele) / .35); owl.position.set(B.lane * LW, 3.4 - d * 3, -7 + d * 9); } }
+        else { const d = Math.min(1, (B.dive - tele) / .35); const e = ss((B.dive - tele - .35) / .25); owl.position.set(B.lane * LW, 3.4 - d * 3 + e * 4, -7 + d * 9 + e * 5); } }   // plunges, then pulls up and over
       else owl.position.set(Math.sin(S.t * 1.3) * 2.4, 3.6 + Math.sin(S.t * 2.6) * .4, -9);
       return;
     }
     if (mode === "run" && o.st !== "chase") {
       const t = o.t;
       if (o.st === "swoop") { const k = Math.min(1, t / 2.6), a = Math.sin(k * Math.PI);   // sweeps low over your head to the road ahead and circles back
-        owl.position.set(lx + Math.sin(k * 6.28) * 2, .2 + a * 3.4, z + (-11 - z) * a); owl.rotation.y = k > .5 ? Math.PI : 0; flap(); if (k >= 1) endOwlMove(); }
+        owl.position.set(lx + Math.sin(k * 6.28) * 2, .2 + a * 3.4, z + (-11 - z) * a); owl.rotation.y = Math.PI * ss((k - .3) / .3) * (1 - ss((k - .85) / .15)); flap(); if (k >= 1) endOwlMove(); }
       else if (o.st === "feint") { const k = Math.min(1, t / 1.3), a = Math.sin(k * Math.PI);   // rears up and lunges, then pulls back: pure intimidation
-        owl.position.set(lx, a * 2.2, z - a * (z - 1.2)); flap(1.2); if (k >= 1) endOwlMove(); }
+        owl.position.set(lx, a * 2.2, z - a * (z - 1.2)); owl.rotation.y = 0; flap(1.2); if (k >= 1) endOwlMove(); }
       else if (o.st === "stalk") {   // drops out of sight and goes quiet... then strikes from above
         if (t < 3.5) { owl.position.z += (16 - owl.position.z) * Math.min(1, dt * 2); owl.position.y = 0; }
         else { o.st = "dive"; o.t = 0; o.lane = Math.round(S.target); creepSfx(); sfx("screech"); owlSay("Dodge the dive!"); buzz([15, 40, 15]); }
       }
       else if (o.st === "dive") { const tele = Math.max(.8, 1.3 - bold() * .4);
-        if (t < tele) { const k = t / tele; ring(o.lane, -1.5, k); owl.position.set(o.lane * LW, 1.5 + k * 3.5, z + (-6 - z) * Math.min(1, k * 1.5)); owl.rotation.y = Math.PI; flap(); }
-        else { if (!o.whistle) { o.whistle = true; sfx("dive"); } const d = Math.min(1, (t - tele) / .3); ring(o.lane, -1.5, 1); owl.position.set(o.lane * LW, 5 - d * 4.4, -6 + d * 4.5); flap(.3);
+        if (t < tele) { const k = t / tele; ring(o.lane, -1.5, k); owl.position.set(o.lane * LW, 5 * ss(k * 1.8), z + (-6 - z) * ss(k * 1.25)); owl.rotation.y = Math.PI; flap(); }
+        else { if (!o.whistle) { o.whistle = true; sfx("dive"); } const d = Math.min(1, (t - tele) / .3); if (d < 1) ring(o.lane, -1.5, 1); else tgtRing.visible = false; const e = ss((t - tele - .3) / .6); owl.position.set(o.lane * LW, 5 - d * 4.4 + Math.sin(e * Math.PI) * 3.6 - e * .6, -6 + d * 4.5 + e * (z + 1.5)); owl.rotation.y = Math.PI * (1 - ss(e * 1.4 - .4)); flap(.3 + e * .7);   // strikes, then sweeps up and lands back behind you
           if (d >= 1 && !o.hit) { o.hit = true; diveStrike(o.lane); }
           if (t > tele + .9) { o.hit = false; o.whistle = false; endOwlMove(); } }
       }
       return;
     }
-    const t = S.t * 11;
+    const t = S.ph * .92; owl.rotation.y = 0;
     owl.position.z += (z - owl.position.z) * Math.min(1, 6 * dt); owl.position.y += (0 - owl.position.y) * Math.min(1, 6 * dt);
     owl.position.x += (lx - owl.position.x) * Math.min(1, 3 * dt);
     const sw = Math.sin(t);
@@ -2754,7 +2789,7 @@ window.__boot = function () {
         ORDER.forEach(o => { if (o !== pick) { models[o].g.scale.setScalar(models[o].sc); models[o].g.position.y = 0; } }); }
       ORDER.forEach(k => { const s = slots[k], rel = (ORDER.indexOf(k) - ORDER.indexOf(pick) + 3) % 3, e = Math.min(1, rdt * 7);   // chosen character slides to centre stage
         s.position.x += ([0, -1.35, 1.35][rel] - s.position.x) * e; s.position.z += ([-.5, .55, .55][rel] - s.position.z) * e; s.rotation.y += ([0, -.3, .3][rel] - s.rotation.y) * e; }); }
-    else if (mode === "dying") { S.t += rdt; updateDeath(rdt); if (S.q && S.q.kind === "crab" && dieKind !== "crab") updateQte(rdt, 0); }
+    else if (mode === "dying") { S.t += rdt; { const bl = modelBlend(model); blendIn(bl); updateDeath(rdt); blendOut(bl, "die", rdt, .06); } if (S.q && S.q.kind === "crab" && dieKind !== "crab") updateQte(rdt, 0); }
     else if (mode === "over") { S.t += rdt; }
     updateFxList(rdt); ambTick(rdt);
     if (mode === "run") {
