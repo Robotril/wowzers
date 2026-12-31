@@ -78,7 +78,7 @@ Open `godot/project.godot` in Godot 4.4. It has the same maps, characters, coins
 | Add or replace a captured movement in `models/moves.bin` | `godot --headless --path godot -s tools/bake_moves.gd -- name=/path/Clip.fbx` (Mixamo, FBX) |
 | Test the rules | `cd godot && godot --headless --fixed-fps 60 --path . res://tests/rules.tscn -- hits` (also `events`, `turns`, `shop`, `soak`) |
 
-`godot/` is not published by the Cloudflare script. An iPhone app is exported from here, on a Mac with Xcode and an Apple developer account; that export has not been set up yet.
+To publish the browser build at https://island-dash-godot.potcake.workers.dev, make it first, then run the publishing command below with `godot` at the end. An iPhone app is exported from here, on a Mac with Xcode and an Apple developer account; that export has not been set up yet.
 
 ## Publishing
 
@@ -88,7 +88,7 @@ GitHub Pages updates when `main` is pushed. For Cloudflare, add new files to git
 CLOUDFLARE_ACCOUNT_ID=<account id> CLOUDFLARE_API_TOKEN=<token> python3 cloudflare/deploy.py
 ```
 
-A new file type must be added to `TYPES` in that script. Keep the token out of the repository.
+When a model or sound changes but keeps its name, raise the `?2` after it in `index.html`, or returning players keep the old one for a day. A new file type must be added to `TYPES` in that script. Keep the token out of the repository.
 
 ## Saved on the player's device
 

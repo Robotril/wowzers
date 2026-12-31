@@ -5,9 +5,9 @@ export default {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     let path; try { path = decodeURIComponent(new URL(req.url).pathname).slice(1) || "index.html"; } catch { return new Response("Bad request", { status: 400 }); }
     const f = Object.hasOwn(MANIFEST, path) ? MANIFEST[path] : null; if (!f) return new Response("Not found", { status: 404 });
-    const [hash, type, size] = f, etag = `"${hash}"`, html = path === "index.html";
+    const [hash, type, size] = f, etag = `"${hash}"`, fresh = path.startsWith("index.");
     const h = new Headers({ "Content-Type": type, ETag: etag, "Accept-Ranges": "bytes", "X-Content-Type-Options": "nosniff",
-      "Cache-Control": html ? "no-cache" : path.startsWith("fonts/") ? "public, max-age=31536000, immutable" : "public, max-age=86400" });
+      "Cache-Control": fresh ? "no-cache" : path.startsWith("fonts/") ? "public, max-age=31536000, immutable" : "public, max-age=86400" });
     if ((req.headers.get("If-None-Match") || "").includes(etag)) return new Response(null, { status: 304, headers: h });
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("Range") || "");   // iPhones ask for audio in pieces
     if (req.method === "HEAD") { h.set("Content-Length", size); return new Response(null, { headers: h }); }

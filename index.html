@@ -244,8 +244,8 @@
     <div id="qtelabel" class="display">Jump!</div>
     <div id="qtekey">↑ / Space · swipe up</div>
   </div>
-  <audio id="gulls" src="gulls.mp3" loop preload="none"></audio>
-  <audio id="creep" src="owl-creep.mp3" preload="auto"></audio>
+  <audio id="gulls" src="gulls.mp3?2" loop preload="none"></audio>
+  <audio id="creep" src="owl-creep.mp3?2" preload="auto"></audio>
   <button id="mute" class="tbtn hidden" aria-label="Mute sound"><svg class="i"><use href="#i-sound"/></svg></button>
   <button id="setbtn" class="tbtn menuonly" aria-label="Settings" aria-haspopup="dialog"><svg class="i"><use href="#i-gear"/></svg></button>
   <button id="recbtn" class="tbtn menuonly" aria-label="Records and stats" aria-haspopup="dialog"><svg class="i"><use href="#i-trophy"/></svg></button>
@@ -1164,7 +1164,7 @@ window.__boot = function () {
      come through the joints above, and whenever the move changes, the leftover difference fades out bone by bone instead of popping. ---------- */
   let MOVES = null;
   async function loadMoves() {
-    const b = await (await fetch("models/moves.bin")).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+    const b = await (await fetch("models/moves.bin?2")   /* raise the number whenever the file changes, or returning players keep the old one for a day */).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
     h.d = new Int16Array(b, 4 + n); h.nb = h.bones.length; h.st = h.nb * 4 + 4; h.mir = h.bones.map(x => h.bones.indexOf(/^Left/.test(x) ? x.replace("Left", "Right") : x.replace("Right", "Left"))); MOVES = h;
     for (const k in skins) fitMoves(skins[k]);
   }

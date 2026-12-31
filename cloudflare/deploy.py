@@ -3,10 +3,11 @@
 Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (permissions: Workers Scripts edit, Workers KV Storage edit)."""
 import hashlib, json, os, subprocess, sys, urllib.parse, urllib.request, urllib.error, uuid
 from concurrent.futures import ThreadPoolExecutor
-NAME, KV = "island-dash", "island-dash-static"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GODOT = sys.argv[1:] == ["godot"]   # "deploy.py godot" publishes godot/build (made by godot/tools/web.sh) at its own address; without it, the web game
+NAME = "island-dash-godot" if GODOT else "island-dash"; KV = NAME + "-static"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.path.join(ROOT, "godot", "build") if GODOT else ROOT
 API = "https://api.cloudflare.com/client/v4/accounts/" + os.environ["CLOUDFLARE_ACCOUNT_ID"]
-TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "mp3": "audio/mpeg", "bin": "application/octet-stream", "webp": "image/webp", "woff2": "font/woff2"}
+TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "mp3": "audio/mpeg", "bin": "application/octet-stream", "webp": "image/webp", "woff2": "font/woff2", "pck": "application/octet-stream", "png": "image/png"}
 
 def call(method, path, body=None, ctype="application/json"):
     r = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if isinstance(body, (dict, list)) else body,
@@ -15,18 +16,18 @@ def call(method, path, body=None, ctype="application/json"):
         with urllib.request.urlopen(r, timeout=90) as f: return json.load(f)
     except urllib.error.HTTPError as e: sys.exit(f"{method} {path.split('?')[0]} -> {e.code} {e.read()[:400].decode(errors='replace')}")
 
-files = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n")
+files = sorted(os.listdir(SRC)) if GODOT else subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n")
 files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", "godot/", ".")) and f not in ("music-10min.mp3", "tropical-loop.wav", "HANDOFF.md", "CREDITS.md")]   # the old music is kept in the repo but no longer used
 manifest = {}
 for f in files:
-    data = open(os.path.join(ROOT, f), "rb").read()
+    data = open(os.path.join(SRC, f), "rb").read()
     manifest[f] = [hashlib.sha256(data).hexdigest()[:32], TYPES[f.rsplit(".", 1)[-1]], len(data)]
 
 spaces = call("GET", "/storage/kv/namespaces?per_page=100")["result"]
 ns = next((n["id"] for n in spaces if n["title"] == KV), None) or call("POST", "/storage/kv/namespaces", {"title": KV})["result"]["id"]
 have = {k["name"] for k in call("GET", f"/storage/kv/namespaces/{ns}/keys?limit=1000")["result"]}
 todo = [f for f in files if manifest[f][0] not in have]
-def put(f): call("PUT", f"/storage/kv/namespaces/{ns}/values/{manifest[f][0]}", open(os.path.join(ROOT, f), "rb").read(), "application/octet-stream")
+def put(f): call("PUT", f"/storage/kv/namespaces/{ns}/values/{manifest[f][0]}", open(os.path.join(SRC, f), "rb").read(), "application/octet-stream")
 with ThreadPoolExecutor(4) as ex: list(ex.map(put, todo))
 print(f"{len(files)} files, {len(todo)} uploaded")
 
