@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#00778b">
 <title>Island Dash</title>
-<link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/spicy-rice.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  @font-face { font-family:"Shrikhand"; src:url(fonts/shrikhand.woff2) format("woff2"); font-display:swap; }
-  @font-face { font-family:"Archivo"; src:url(fonts/archivo.woff2) format("woff2"); font-weight:100 900; font-stretch:62% 125%; font-display:swap; }
+  @font-face { font-family:"Spicy Rice"; src:url(fonts/spicy-rice.woff2) format("woff2"); font-display:swap; }   /* painted-sign lettering for names and buttons */
+  @font-face { font-family:"Overlock"; src:url(fonts/overlock-bold.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
+  @font-face { font-family:"Overlock"; src:url(fonts/overlock-black.woff2) format("woff2"); font-weight:701 900; font-display:swap; }
   /* Deep navy, turquoise, ocean blue, warm yellow and sunset orange; rounded, friendly shapes and one clear action per screen. */
   :root { --ink:#0b2340; --aqua:#0f8fa6; --deep:#0d5f86; --gold:#ffc93c; --pink:#ff7a3d; --pale:#d6f1f4; --r:1.1rem; color-scheme:dark; --ease-out:cubic-bezier(.16,1,.3,1); }
   html { font-size:clamp(16px, calc(7px + 1.5vmin), 36px);   /* the whole interface grows with big or scaled screens */ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
-  html,body { height:100%; margin:0; background:var(--ink); color:#fff; overflow:hidden; touch-action:none; font-family:"Archivo","Arial Narrow",sans-serif; font-weight:650; font-stretch:92%;
+  html,body { height:100%; margin:0; background:var(--ink); color:#fff; overflow:hidden; touch-action:none; font-family:"Overlock","Trebuchet MS",sans-serif; font-weight:900;
     overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   ::selection { background:var(--gold); color:var(--ink); }
   body { position:fixed; inset:0; box-sizing:border-box; display:flex; padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
@@ -21,7 +22,7 @@
   svg.i { width:1.25em; height:1.25em; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:square; stroke-linejoin:miter; flex:none; }
   button { font:inherit; color:inherit; cursor:pointer; border:0; border-radius:var(--r); }
   button:focus-visible { outline:4px solid #fff; outline-offset:3px; }
-  .display { font-family:"Shrikhand","Archivo",sans-serif; font-weight:400; letter-spacing:0; }
+  .display { font-family:"Spicy Rice","Overlock",sans-serif; font-weight:400; letter-spacing:.01em; word-spacing:.16em; }
   .inked { color:#fff; -webkit-text-stroke:.16em var(--ink); paint-order:stroke fill; }
   .hidden { display:none !important; }
 
@@ -33,7 +34,7 @@
   @keyframes tick { 0% { transform:scale(1); } 30% { transform:scale(1.3); } 100% { transform:scale(1); } }
   #hudbest { font-size:1rem; margin-top:.15rem; font-variant-numeric:tabular-nums; -webkit-text-stroke:.22em var(--ink); paint-order:stroke fill; }
   #coins { display:flex; align-items:center; gap:.4rem; margin-top:.35rem; font-size:1.35rem; line-height:1; font-variant-numeric:tabular-nums; -webkit-text-stroke:.2em var(--ink); paint-order:stroke fill; transform-origin:left center; }
-  #coins i, #ocoins i { box-sizing:border-box; width:1.35rem; height:1.35rem; border-radius:50%; background:var(--gold); border:.22rem solid #f29a1f; box-shadow:0 0 0 .14rem var(--ink); }
+  #coins i, #ocoins i, #purse i, #buy i { box-sizing:border-box; width:1.35rem; height:1.35rem; border-radius:50%; background:var(--gold); border:.22rem solid #f29a1f; box-shadow:0 0 0 .14rem var(--ink); }
   #coins.tick { animation:ctick .22s var(--ease-out); } @keyframes ctick { 40% { transform:scale(1.22); } }
   /* the chase: the Chickcharney slides along the line towards your flag */
   #owlrow { display:flex; align-items:center; margin-top:.8rem; width:9.5rem; }
@@ -72,7 +73,7 @@
   #hap { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
 
   /* ---------- quick-time prompt ---------- */
-  #qte { position:absolute; left:50%; top:29%; z-index:2; transform:translate(-50%,-50%); pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:.5rem; width:min(94vw,30rem); text-align:center; }
+  #qte { position:absolute; left:50%; top:max(29%, 8rem); z-index:2; transform:translate(-50%,-50%); pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:.5rem; width:min(94vw,30rem); text-align:center; }
   #qte .ring { position:relative; width:clamp(96px,23vw,132px); aspect-ratio:1; }
   #qte .ring svg.t { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
   #qte .ring circle { fill:var(--ink); stroke:var(--ink); stroke-width:8; }
@@ -104,6 +105,8 @@
   .tbtn:hover { background:var(--deep); } .tbtn:active, .arrow:active { transform:scale(.9); }
   #mute, #setbtn { right:12px; } #recbtn { left:12px; }
 
+  #purse { position:absolute; left:calc(12px + 3.7rem); top:12px; height:3rem; z-index:4; display:flex; align-items:center; gap:.45rem; font-size:1.35rem; font-variant-numeric:tabular-nums; -webkit-text-stroke:.2em var(--ink); paint-order:stroke fill; pointer-events:none; }
+
   /* ---------- home: the runner in the middle, an arrow on each side, one big button ---------- */
   #menu { position:absolute; inset:0; z-index:3; pointer-events:none; }
   #menu button { pointer-events:auto; }
@@ -121,7 +124,9 @@
   .of { width:2.9rem; height:2.75rem; padding:0; display:grid; place-items:center; background:none; border-radius:50%; }
   .of i { display:grid; place-items:center; box-sizing:border-box; width:1.75rem; height:1.75rem; border-radius:50%; border:.2rem solid var(--ink); background:var(--c); color:#fff; transition:transform .2s var(--ease-out); }
   .of svg.i { width:.95rem; height:.95rem; } .of[aria-pressed="true"] i { border-color:#fff; box-shadow:0 0 0 .2rem var(--ink); transform:scale(1.12); }
-  .of.locked i { background:#5d7389; }
+  .of.locked i { background:color-mix(in srgb, var(--c) 45%, #4a5f75); }
+  #buy { display:inline-flex; align-items:center; gap:.4rem; min-height:3rem; padding:.3rem 1.2rem; border-radius:2rem; background:#fff; color:var(--ink); font-size:1.15rem; font-variant-numeric:tabular-nums; transition:transform .12s var(--ease-out); animation:buyin .18s var(--ease-out); }
+  #buy:active:not(:disabled) { transform:scale(.97); } #buy:disabled { background:var(--ink); color:#fff; cursor:default; } @keyframes buyin { from { transform:scale(.95); opacity:0; } }
   .play { display:inline-flex; align-items:center; justify-content:center; padding:.45rem 2.4rem .6rem; background:var(--gold); color:var(--ink); font-size:2.4rem; line-height:1; min-height:4.3rem; border-radius:3rem; box-shadow:0 .4rem 0 var(--pink), 0 .4rem 0 .22rem var(--ink), 0 0 0 .22rem var(--ink); transition:transform .08s, box-shadow .08s; }
   .play:hover { background:#ffd866; } .play:active { transform:translateY(.3rem); box-shadow:0 .1rem 0 var(--pink), 0 .1rem 0 .22rem var(--ink), 0 0 0 .22rem var(--ink); }
   #btn { width:min(19rem,76vw); }
@@ -141,13 +146,13 @@
   .drow::after { content:""; position:absolute; left:0; top:50%; width:1.6rem; height:1.6rem; margin-top:-.8rem; box-sizing:border-box; border-radius:50%; background:var(--ink); }
   .drow.open::after { background:var(--gold); border:.38rem solid var(--ink); }
   .drow img { width:100%; display:block; aspect-ratio:416/260; border-radius:.8rem; } .drow:not(.open) img { filter:grayscale(1) brightness(.6); }
-  .drow .nm { display:block; font-family:"Shrikhand",sans-serif; font-weight:400; font-size:1.35rem; line-height:1.05; }
+  .drow .nm { display:block; font-family:"Spicy Rice",sans-serif; font-weight:400; font-size:1.35rem; word-spacing:.12em; line-height:1.05; }
   .drow .ds { display:block; font-size:1rem; line-height:1.3; margin-top:.25rem; }
   .drow:hover .nm { color:var(--gold); } .drow[aria-current="true"] img { outline:.3rem solid var(--gold); }
   .stitle { margin:1.6rem 0 .6rem; font-size:1.7rem; }
   .board { border-radius:.8rem; background:#081a30; padding:.7rem .5rem; font-weight:800; font-size:.95rem; }
   .brow { display:flex; justify-content:center; margin:.2rem 0; }
-  .fl { position:relative; display:inline-block; width:1.02em; height:1.5em; line-height:1.5em; margin:0 1px; text-align:center; background:#17395c; border-radius:3px; color:#fff; font-stretch:75%; }
+  .fl { position:relative; display:inline-block; width:1.02em; height:1.5em; line-height:1.5em; margin:0 1px; text-align:center; background:#17395c; border-radius:3px; color:#fff; }
   .fl::after { content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:var(--ink); }
   .fl.gap { background:none; width:.45em; } .fl.gap::after { content:none; }
   .brow.me .fl:not(.gap) { color:var(--gold); }
@@ -170,7 +175,7 @@
   #otitle { margin:0; font-size:clamp(1.9rem,8.6vw,3.3rem); line-height:1; }
   #ojoke { margin:.7rem 0 0; font-size:1.15rem; line-height:1.35; }
   .ostats { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; margin:1.3rem 0 0; font-variant-numeric:tabular-nums; }
-  .ostats b { font-family:"Shrikhand",sans-serif; font-weight:400; line-height:.85; } #odist { font-size:clamp(4rem,18vw,5.8rem); } .ostats span { font-size:1.15rem; }
+  .ostats b { font-family:"Spicy Rice",sans-serif; font-weight:400; line-height:.85; } #odist { font-size:clamp(4rem,18vw,5.8rem); } .ostats span { font-size:1.15rem; }
   .ostats .bst { text-align:right; line-height:1.2; } #obest { font-size:1.5rem; line-height:1; }
   #ocoins { display:flex; align-items:center; gap:.6rem; margin:1rem 0 0; font-size:1.2rem; font-variant-numeric:tabular-nums; }
   #onew, #onext { display:block; margin-top:1rem; padding:.6rem .8rem; font-size:1.05rem; line-height:1.3; } #onew { background:var(--gold); color:var(--ink); border-radius:.8rem; } #onext { background:#17395c; border-radius:.8rem; }
@@ -243,6 +248,8 @@
   <button id="setbtn" class="tbtn menuonly" aria-label="Settings" aria-haspopup="dialog"><svg class="i"><use href="#i-gear"/></svg></button>
   <button id="recbtn" class="tbtn menuonly" aria-label="Records and stats" aria-haspopup="dialog"><svg class="i"><use href="#i-trophy"/></svg></button>
 
+  <div id="purse" class="menuonly display" role="img"><i></i><span>0</span></div>
+
   <div id="menu">
     <h1 class="logo display" aria-label="Island Dash"><span aria-hidden="true">Island</span><span aria-hidden="true">Dash</span></h1>
     <button class="arrow" id="cprev" aria-label="Previous character"><svg class="i"><use href="#i-left"/></svg></button>
@@ -251,6 +258,7 @@
       <div class="who"><div id="cname" class="display" aria-live="polite">Shark Man</div><div class="outfits" id="outfits" role="group" aria-label="Outfit"></div></div>
       <div class="go">
         <button id="moremaps" aria-haspopup="dialog" aria-label="Choose where to run"><img class="stoppic" id="mappic" alt="" src="maps/beach.webp"><span id="mapname">Surprise me</span><svg class="i"><use href="#i-right"/></svg></button>
+        <button id="buy" class="hidden"></button>
         <button class="play display" id="btn">Play</button>
       </div>
     </div>
@@ -280,7 +288,7 @@
     <h3 class="display stitle">How to play</h3>
     <dl class="how" id="how"></dl>
     <div class="set"><button class="map" id="retut">Practice the moves again</button></div>
-    <p class="credit">Music and some sounds made with ElevenLabs. Running, jumping and tumbling from Mixamo motion capture. Gulls by vhio and owl by hunter4708, from freesound.org.</p>
+    <p class="credit">Music and some sounds made with ElevenLabs. Running, jumping and tumbling from Mixamo motion capture. Gulls by vhio and owl by hunter4708, from freesound.org. Lettering: Spicy Rice by Astigmatic and Overlock by Dario Manuel Muhafara, SIL Open Font License.</p>
   </aside>
   <div id="over" class="hidden" role="dialog" aria-labelledby="otitle">
     <div class="sheet">
@@ -386,8 +394,8 @@ window.__boot = function () {
   function aenv(g, t0, peak, a, d) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(.0008, t0 + a + d); }
   // small synthesized effects: noise through a filter, or a pitched oscillator
   // recorded sounds (generated with ElevenLabs) load from sfx/; anything missing falls back to the synthesized version
-  const SAMPLES = ["step_sand", "step_wood", "step_road", "fx_splash", "fx_owl_flap"], sbuf = {};
-  const SAMPLE_FOR = { splash: ["fx_splash", .9], flap: ["fx_owl_flap", .8], screech: ["fx_owl_screech", .7], growl: ["fx_shark", .9], skid: ["fx_car", .8], crack: ["fx_mast", .9],
+  const SAMPLES = ["step_sand", "step_wood", "step_road", "fx_splash", "fx_breach", "fx_owl_flap"], sbuf = {};
+  const SAMPLE_FOR = { splash: ["fx_splash", .9], breach: ["fx_breach", .7], flap: ["fx_owl_flap", .8], screech: ["fx_owl_screech", .7], growl: ["fx_shark", .9], skid: ["fx_car", .8], crack: ["fx_mast", .9],
                        squeal: ["fx_pig", .8], ooh: ["fx_ooh", .7], hop: ["fx_whoosh", .5] };
   function loadSamples() {
     SAMPLES.forEach(n => fetch("sfx/" + n + ".mp3").then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
@@ -406,7 +414,7 @@ window.__boot = function () {
         f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + a + d); s.connect(f); f.connect(g); aenv(g, t0, peak, a, d); s.start(t0); s.stop(t0 + a + d + .05); };
       const tone = (type, f0, f1, peak, a, d) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t0);
         o.frequency.exponentialRampToValueAtTime(f1, t0 + a + d); o.connect(g); aenv(g, t0, peak, a, d); o.start(t0); o.stop(t0 + a + d + .05); };
-      if (kind === "splash") noise(2400, 300, "lowpass", .5, .02, .9);
+      if (kind === "splash" || kind === "breach") noise(2400, 300, "lowpass", .5, .02, .9);
       else if (kind === "thud") { tone("sine", 140, 40, .7, .005, .35); noise(900, 120, "lowpass", .35, .005, .25); }
       else if (kind === "skid") { tone("sawtooth", 1300, 900, .12, .03, .8); noise(3800, 2400, "bandpass", .25, .03, .8); }
       else if (kind === "chomp") { tone("square", 220, 70, .25, .005, .18); noise(1600, 200, "lowpass", .3, .005, .2); }
@@ -1031,12 +1039,17 @@ window.__boot = function () {
     for (const [x, z, r] of [[2.9, .4, .09], [-2.7, .9, .11], [3.6, -.8, .08], [-3.4, -.6, .08]]) { const q = mesh(S2(r), pickOf([0xffffff, 0xf4a3b4, 0xffd9a0]), x, .03, z, stage); q.scale.y = .5; }
     runAll(bakeSteps(stage)); if (stage.children.length) stage.updateMatrixWorld(true);   // merge the props into a few meshes
   }
-  // unlockable outfits: [id, name, best distance needed]
-  const OUTFITS = { shark: [["classic", "Classic", 0], ["hat", "Bucket Hat", 400], ["junk", "Junkanoo", 1200]],
-                    pine:  [["classic", "Classic", 0], ["tux", "Tuxedo", 400], ["captain", "Captain", 1200]],
-                    fish:  [["classic", "Classic", 0], ["scuba", "Scuba", 400], ["junk", "Junkanoo", 1200]] };
-  let outfit = {}; try { outfit = JSON.parse(localStorage.getItem("idOutfit") || "{}") || {}; } catch (e) {}
-  const ofOf = k => { const o = OUTFITS[k].find(x => x[0] === outfit[k]); return o && best >= o[2] ? o[0] : "classic"; };
+  // outfits are bought with coins: [id, name, price]
+  const OUTFITS = { shark: [["classic", "Classic", 0], ["hat", "Bucket Hat", 150], ["junk", "Junkanoo", 500]],
+                    pine:  [["classic", "Classic", 0], ["tux", "Tuxedo", 150], ["captain", "Captain", 500]],
+                    fish:  [["classic", "Classic", 0], ["scuba", "Scuba", 150], ["junk", "Junkanoo", 500]] };
+  let outfit = {}, owned = null, purse = 0, trying = null;   // trying: a locked outfit you are looking at on the home screen; it is never saved or worn in a run
+  try { outfit = JSON.parse(localStorage.getItem("idOutfit") || "{}") || {}; purse = +localStorage.getItem("idCoins") || 0; owned = JSON.parse(localStorage.getItem("idOwned") || "null"); } catch (e) {}
+  if (!owned || typeof owned !== "object") {   // outfits used to open by distance: anything already earned that way stays yours
+    owned = {}; for (const k in OUTFITS) OUTFITS[k].forEach(([id], i) => { if (i && best >= [0, 400, 1200][i]) owned[k + ":" + id] = 1; });
+    try { localStorage.setItem("idOwned", JSON.stringify(owned)); } catch (e) {} }
+  const owns = (k, id) => id === "classic" || !!owned[k + ":" + id];
+  const ofOf = k => { if (trying && trying[0] === k) return trying[1]; const o = OUTFITS[k].find(x => x[0] === outfit[k]); return o && owns(k, o[0]) ? o[0] : "classic"; };
   /* ---------- sculpted 3D characters: a rigged model (models/*.glb) follows the same joints the game already animates ----------
      proxy() is an invisible skeleton with the joints pose(), stance() and updateDeath() turn. syncSkin() copies those turns onto the
      model's own bones, starting from the pose it was sculpted in. If a model can't load, the built-in character is used instead. */
@@ -1221,20 +1234,34 @@ window.__boot = function () {
   let model;
   const ofEl = $("outfits");
   const SWATCH = { "shark:classic": "#2fb4c0", "shark:hat": "#ffb23e", "shark:junk": "#ff3d6e", "pine:classic": "#ffd98a", "pine:tux": "#24242c", "pine:captain": "#ba202a", "fish:classic": "#ff8f73", "fish:scuba": "#1896a0", "fish:junk": "#ff4682" };
-  function renderOutfits() {   // a colour dot for each outfit; a locked one says how to get it
-    ofEl.innerHTML = OUTFITS[pick].map(([id, name, req]) => { const locked = best < req;
-      return `<button class="of${locked ? " locked" : ""}" data-o="${id}" style="--c:${SWATCH[pick + ":" + id]}" aria-pressed="${ofOf(pick) === id}" aria-label="${name}${locked ? ", opens at " + req + " metres" : ""}"><i>${locked ? '<svg class="i"><use href="#i-lock"/></svg>' : ""}</i></button>`; }).join("");
+  const buyEl = $("buy"), purseEl = $("purse");
+  function renderOutfits() {   // a colour dot for each outfit; tap a locked one to see it on, then buy it with coins
+    ofEl.innerHTML = OUTFITS[pick].map(([id, name, price]) => { const locked = !owns(pick, id);
+      return `<button class="of${locked ? " locked" : ""}" data-o="${id}" style="--c:${SWATCH[pick + ":" + id]}" aria-pressed="${ofOf(pick) === id}" aria-label="${name}${locked ? ", " + price + " coins" : ""}"><i>${locked ? '<svg class="i"><use href="#i-lock"/></svg>' : ""}</i></button>`; }).join("");
+    purseEl.lastElementChild.textContent = purse.toLocaleString(); purseEl.setAttribute("aria-label", purse + " coins to spend");
+    const t = trying && OUTFITS[trying[0]].find(x => x[0] === trying[1]); buyEl.classList.toggle("hidden", !t); $("moremaps").classList.toggle("hidden", !!t); if (!t) return;
+    const short = t[2] - purse; buyEl.disabled = short > 0; buyEl.innerHTML = short > 0 ? `<i></i>${short.toLocaleString()} more to buy` : `Buy <i></i>${t[2].toLocaleString()}`;
   }
   let nameT = 0;
-  const flashName = t => { const e = $("cname"); e.textContent = t; e.style.fontSize = t.length > 16 ? "1.35rem" : ""; clearTimeout(nameT); nameT = setTimeout(() => { e.textContent = INFO[pick][0]; e.style.fontSize = ""; }, 1900); };
+  const showName = t => { const e = $("cname"); e.textContent = t; e.style.fontSize = t.length > 16 ? "1.35rem" : ""; };
+  const flashName = t => { showName(t); clearTimeout(nameT); nameT = setTimeout(() => showName(INFO[pick][0]), 1900); };
+  const redress = () => { if (!models[pick].blank) swapModel(pick, buildModel(pick)); };
+  function stopTrying() { if (!trying) return; trying = null; clearTimeout(nameT); showName(INFO[pick][0]); redress(); renderOutfits(); }
   function setOutfit(id) {
-    const def = OUTFITS[pick].find(x => x[0] === id); if (!def || best < def[2]) return;
-    outfit[pick] = id; try { localStorage.setItem("idOutfit", JSON.stringify(outfit)); } catch (e) {}
-    if (!models[pick].blank) swapModel(pick, buildModel(pick)); renderOutfits();
+    if (!OUTFITS[pick].some(x => x[0] === id) || !owns(pick, id)) return;
+    trying = null; outfit[pick] = id; try { localStorage.setItem("idOutfit", JSON.stringify(outfit)); } catch (e) {}
+    redress(); renderOutfits();
   }
-  ofEl.addEventListener("click", e => { const b = e.target.closest(".of"); if (!b) return; const d = OUTFITS[pick].find(x => x[0] === b.dataset.o); if (best < d[2]) flashName(`${d[1]}: run ${d[2].toLocaleString()} m`); else { setOutfit(d[0]); flashName(d[1]); selT = 0; } });
+  function tryOutfit(d) { trying = [pick, d[0]]; clearTimeout(nameT); showName(d[1]); redress(); renderOutfits(); selT = 0; }
+  function buyOutfit() {
+    const d = trying && OUTFITS[pick].find(x => x[0] === trying[1]); if (!d || owns(pick, d[0]) || purse < d[2]) return;
+    purse -= d[2]; owned[pick + ":" + d[0]] = 1; try { localStorage.setItem("idCoins", purse); localStorage.setItem("idOwned", JSON.stringify(owned)); } catch (e) {}
+    setOutfit(d[0]); flashName(d[1]); selT = 0; sfx("fanfare"); buzz([10, 40, 10]); const b = ofEl.querySelector('[aria-pressed="true"]'); if (b) b.focus();
+  }
+  ofEl.addEventListener("click", e => { const b = e.target.closest(".of"); if (!b) return; const d = OUTFITS[pick].find(x => x[0] === b.dataset.o); if (!owns(pick, d[0])) tryOutfit(d); else { setOutfit(d[0]); flashName(d[1]); selT = 0; } });
+  buyEl.addEventListener("click", buyOutfit);
   function choose(k) {
-    pick = CH[k] ? k : "shark"; try { localStorage.setItem("bbChar", pick); } catch (e) {}
+    stopTrying(); pick = CH[k] ? k : "shark"; try { localStorage.setItem("bbChar", pick); } catch (e) {}
     model = models[pick]; selT = 0; clearTimeout(nameT); $("cname").textContent = INFO[pick][0]; $("cname").style.fontSize = ""; renderOutfits();
   }
   const cycle = d => choose(ORDER[(ORDER.indexOf(pick) + d + 3) % 3]);
@@ -2369,13 +2396,13 @@ window.__boot = function () {
   const fx = [], dropG = new T.SphereGeometry(.07, 6, 4), ringG = new T.RingGeometry(.5, .7, 28), starG = flat([[0, .2], [.06, .06], [.2, .06], [.09, -.04], [.13, -.2], [0, -.1], [-.13, -.2], [-.09, -.04], [-.2, .06], [-.06, .06], [0, .2]], .03, .01);
   const ringPool = [], dropPool = [], dropMats = {};
   const dropMat = c => dropMats[c] || (dropMats[c] = new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9 }));
-  function splash(x, y, z, col = 0xe8fbff, n = 16, quiet = false) {
+  function splash(x, y, z, col = 0xe8fbff, n = 16, quiet = false, big = 1) {   // big: a heavy body hitting the water throws a taller, wider column
     const ring = ringPool.pop() || new T.Mesh(ringG, new T.MeshBasicMaterial({ transparent: true }));
     ring.material.color.set(col); ring.rotation.x = -PI2; ring.position.set(x, y + .03, z); ring.scale.setScalar(1); ring.visible = true; scene.add(ring);
-    fx.push({ o: ring, pool: ringPool, t: 0, life: 1.1, up: (o, k) => { o.scale.setScalar(1 + k * 4); o.material.opacity = .8 * (1 - k); } });
-    for (let i = 0; i < n; i++) { const d = dropPool.pop() || new T.Mesh(dropG), a = R() * 6.28, v = 2 + R() * 3; d.material = dropMat(col); d.position.set(x, y, z); d.visible = true; scene.add(d);
-      const vx = Math.cos(a) * v * .5, vz = Math.sin(a) * v * .5; let vy = 4 + R() * 4;
-      fx.push({ o: d, pool: dropPool, t: 0, life: 1.2, up: (o, k, dt) => { vy -= 14 * dt; o.position.x += vx * dt; o.position.y += vy * dt; o.position.z += vz * dt; if (o.position.y < y - .2) o.visible = false; } }); }
+    fx.push({ o: ring, pool: ringPool, t: 0, life: 1.1, up: (o, k) => { o.scale.setScalar((1 + k * 4) * big); o.material.opacity = .8 * (1 - k); } });
+    for (let i = 0; i < n; i++) { const d = dropPool.pop() || new T.Mesh(dropG), a = R() * 6.28, v = (2 + R() * 3) * Math.sqrt(big); d.scale.setScalar(big * (.7 + R() * .6)); d.material = dropMat(col); d.position.set(x, y, z); d.visible = true; scene.add(d);
+      const vx = Math.cos(a) * v * .5, vz = Math.sin(a) * v * .5; let vy = (4 + R() * 4) * Math.sqrt(big);
+      fx.push({ o: d, pool: dropPool, t: 0, life: 1.2, up: (o, k, dt) => { vy -= 14 * dt; o.position.x += vx * dt; o.position.y += vy * dt; o.position.z += vz * dt; if (o.position.y < y - .2) o.visible = false; if (k >= 1) o.scale.setScalar(1); } }); }
     if (!quiet) sfx("splash");
   }
   const puffPool = [], puffG = new T.SphereGeometry(.22, 8, 6);
@@ -2547,8 +2574,9 @@ window.__boot = function () {
     clearCoins(-48); const lane = Math.round(S.target); let need, obj, side = 0, open = 0;
     if (kind === "shark" || kind === "pig") { side = lane === 0 ? (R() < .5 ? -1 : 1) : lane; need = side < 0 ? "right" : "left";
       obj = kind === "shark" ? qteObj("shark", mkShark) : qteObj("pig", mkPig); obj.position.set(side * (kind === "shark" ? 9 : 7.5), kind === "shark" ? -2 : 0, Z0); }
+    // the car comes from the side you are steering away from, so the prompt and the way out always agree
     else if (kind === "car") { const opts = [lane - 1, lane + 1].filter(l => l >= -1 && l <= 1); open = pickOf(opts); need = open < lane ? "left" : "right";
-      side = open < 0 ? 1 : -1; obj = qteObj("car", mkCar); obj.position.set(side * 8.5, 0, Z0); obj.rotation.y = side * PI2; sfx("skid"); }
+      side = open < lane ? 1 : -1; obj = qteObj("car", mkCar); obj.position.set(side * 8.5, 0, Z0); obj.rotation.y = side * PI2; sfx("skid"); }
     else if (kind === "crab") { need = "jump"; obj = qteObj("crab", mkCrab); obj.position.set(lane * LW, beast.crab ? -1.9 : -1.2, Z0); }
     else if (kind === "banner") { need = "slide"; side = pickOf([-1, 1]); obj = qteObj("banner", mkBanner); obj.position.set(side * 3.6, 0, Z0); obj.userData.arm.rotation.y = side > 0 ? 0 : Math.PI; }
     else if (kind === "mast") { need = "jump"; side = pickOf([-1, 1]); obj = qteObj("mast", mkMast); obj.position.set(side * 3.7, 0, Z0); }
@@ -2582,8 +2610,8 @@ window.__boot = function () {
   }
   function qteContact(q) {   // the threat has reached you: are you somewhere safe?
     const lane = Math.round(S.lane);
-    const safe = q.kind === "shark" || q.kind === "pig" ? lane !== q.lane
-               : q.kind === "car" ? lane === q.open
+    const safe = q.kind === "shark" || q.kind === "pig" ? (lane - q.lane) * q.side < 0      // moving towards it is no escape
+               : q.kind === "car" ? (lane - q.open) * q.side <= 0
                : q.kind === "crab" ? (S.h > .45 || lane !== q.lane)
                : q.kind === "mast" ? S.h > .45
                : q.kind === "banner" ? S.slide > 0 : false;
@@ -2609,18 +2637,24 @@ window.__boot = function () {
     const zEnd = -2.6, p = Math.min(1, (q.obj.position.z - q.z0) / (zEnd - q.z0)), o = q.obj, u = o.userData;
     qRun.style.strokeDashoffset = (p * 289).toFixed(1);
     if (q.kind === "shark") {
-      if (q.phase === "prompt") { const lx = q.lane * LW; o.position.x = q.side * 9 + (lx - q.side * 9) * p; o.position.y = -2 + Math.sin(p * Math.PI * .8) * 3.4;
-        u.body.rotation.y = q.side * (PI2 + .3); u.body.rotation.z = q.side * (.2 - p * .6); u.jaw.rotation.x = .2 + p * .6; if (q.t < dt * 1.5) splash(o.position.x, -.7, o.position.z); }
-      else if (q.phase === "ok") { o.position.x -= q.side * 9 * dt; o.position.y -= (q.t * 9) * dt; u.body.rotation.z += q.side * dt * 1.2; u.jaw.rotation.x = .05;
-        if (!q.splashed && o.position.y < -.6) { q.splashed = true; splash(o.position.x, -.7, o.position.z); } }
+      const nose = (vx, vy) => { o.rotation.z = -q.side * Math.atan2(vy, Math.abs(vx)); };   // the body follows the path it is flying
+      if (q.phase === "prompt") { const lx = q.lane * LW, dx = q.side * 10 - lx; o.position.x = q.side * 10 - dx * p; o.position.y = -2 + Math.sin(p * PI2) * 3.4; nose(dx, Math.cos(p * PI2) * 5.3);
+        u.body.rotation.y = q.side * (PI2 + .3); u.body.rotation.z = q.side * (.2 - p * .3); u.jaw.rotation.x = .2 + p * .6; if (!q.breach && o.position.y > -1.3) { q.breach = true; splash(o.position.x, -.7, o.position.z, 0xe8fbff, 20, true, 1.6); sfx("breach"); } }
+      else if (q.phase === "ok") {   // missed you: it sails on over the sand and dives into the water beyond the foam
+        if (!q.from) q.from = [o.position.x, o.position.y, o.position.z];
+        const T1 = 1, t = q.t, k = Math.min(1, t / T1), [x0, y0, z0] = q.from, x1 = -q.side * 11, z1 = cam.aspect < 1 ? -15 : -7, vy = 3.4, g = y0 + vy + 2.1;   // tall screens see less to the sides, so it lands further ahead there
+        o.position.set(x0 + (x1 - x0) * k, y0 + vy * t - g * t * t, z0 + (z1 - z0) * k * k * (3 - 2 * k) + 1.2 * k * (1 - k) * (1 - k) * 4); nose(x1 - x0, vy - 2 * g * t);
+        u.body.rotation.y = q.side * (PI2 + .3 - .75 * smooth(0, .8, k)); u.body.rotation.z = q.side * (-.1 - k * .5); u.jaw.rotation.x = .05;
+        if (!q.splashed && o.position.y < -.5) { q.splashed = true; splash(o.position.x, -.7, o.position.z, 0xe8fbff, 30, true, 2.2); splash(o.position.x, -.7, o.position.z, 0xffffff, 12, true, 1.3); sfx("splash"); }
+        if (k >= 1) { o.visible = false; o.position.z = 17; } }   // under water: done
       u.tail.rotation.x = Math.sin(S.t * 18) * .3;
     } else if (q.kind === "pig") {
       const lx = q.lane * LW;
-      if (q.phase === "prompt") o.position.x = q.side * 7.5 + (lx - q.side * 7.5) * Math.min(1, p * 1.05); else o.position.x -= q.side * 8 * dt;
+      if (q.phase === "prompt") o.position.x = q.side * 7.5 + (lx - q.side * 7.5) * Math.min(1, p * 1.05); else o.position.x -= q.side * 5 * Math.max(0, 1 - q.t * 5) * dt;   // skids to a halt where you were
       o.rotation.y = q.side > 0 ? PI2 : -PI2; u.p.position.y = Math.abs(Math.sin(S.t * 16)) * .25; u.p.rotation.x = Math.sin(S.t * 16) * .08;
     } else if (q.kind === "car") {
-      const e = q.phase === "prompt" ? 1 - Math.pow(1 - Math.min(1, p * 1.6), 3) : 1, bx = q.open < 0 ? LW * .5 : -LW * .5;   // skids in and stops across two lanes
-      o.position.x = q.side * 8.5 + (bx - q.side * 8.5) * e; o.rotation.y = q.side * PI2 * (1 - e) + (q.open < 0 ? -1 : 1) * PI2 * e + Math.sin(e * Math.PI) * .4 * q.side;
+      const e = q.phase === "prompt" ? 1 - Math.pow(1 - Math.min(1, p * 1.6), 3) : 1, bx = q.open * LW + q.side * 2.95;   // skids in and stops just short of the open lane
+      o.position.x = q.side * 8.5 + (bx - q.side * 8.5) * e; o.rotation.y = q.side * PI2 * (1 - e) - q.side * PI2 * e + Math.sin(e * Math.PI) * .4 * q.side;
     } else if (q.kind === "crab") {
       o.position.y = Math.min(0, o.position.y + dt * 3); const sn = Math.sin(S.t * 14);
       [-1, 1].forEach(s => { u["pin" + s].rotation.z = s * (.2 + Math.max(0, sn) * .6); for (let i = 0; i < 3; i++) u["l" + s + i].rotation.x = Math.sin(S.t * 20 + i * 2) * .4; });
@@ -2706,13 +2740,15 @@ window.__boot = function () {
       if (!S.splashed && P.position.y < water) { S.splashed = true; splash(P.position.x, water, P.position.z, dieKind === "sea" ? 0xe8fbff : 0x9fc7a6); pow(POW[dieKind]); buzz(50); }
     } else if (dieKind === "shark") {
       const o = q.obj, u = o.userData, mouth = tv;
-      if (t < .2) { o.position.lerp(mouth.set(dieSpot.x, 1.1, dieSpot.z - 1.1), Math.min(1, dt * 14)); u.jaw.rotation.x = 1.0; u.body.rotation.z *= .8; }   // lunge, jaws wide
+      if (t < .2) { o.position.lerp(mouth.set(dieSpot.x, 1.1, dieSpot.z - 1.1), Math.min(1, dt * 14)); u.jaw.rotation.x = 1.0; u.body.rotation.z *= .8; o.rotation.z *= .8; }   // lunge, jaws wide
       else {
         hit("CHOMP!", "chomp", "snap", "growl"); u.jaw.rotation.x = .05;
         if (t < .95) { o.position.y = 1.1 + Math.sin(t * 8) * .15; u.body.rotation.x = Math.sin(t * 30) * .22; u.body.rotation.y = q.side * (PI2 + .3) + Math.sin(t * 24) * .3; }   // thrash
-        else { const k = t - .95; o.position.x += q.side * 6 * dt; o.position.y = 1.1 + k * 2.2 - k * k * 9; u.body.rotation.z += q.side * dt * 2;
-          if (!S.splashed && o.position.y < -.6) { S.splashed = true; splash(o.position.x, -.7, o.position.z, 0xf2b8b8, 22); } }
-        const fwd = tv2.set(0, -.1, -1.25).applyEuler(u.body.rotation);   // you, held in its jaws
+        else { const k = Math.min(1, (t - .95) / .85), x1 = q.side * 10.5;   // wheels round and leaps back into the water it came from, you in its jaws
+          o.position.x = dieSpot.x + (x1 - dieSpot.x) * k; o.position.y = 1.1 + k * 4.6 - k * k * 7.4; o.position.z = dieSpot.z - 1.1 - k * 2.5; dcam[3] = (x1 - dieSpot.x) * k * .8;
+          u.body.rotation.x *= .8; u.body.rotation.y = q.side * (PI2 + .3 - (Math.PI + .3) * smooth(0, .35, k)); u.body.rotation.z *= .9; o.rotation.z = q.side * Math.atan2(4.6 - 14.8 * k, 9) * smooth(.1, .4, k);
+          if (!S.splashed && o.position.y < -.6) { S.splashed = true; splash(o.position.x, -.7, o.position.z, 0xf2b8b8, 28, false, 2.2); } }
+        const fwd = tv2.set(0, -.1, -1.25).applyEuler(u.body.rotation).applyEuler(o.rotation);   // you, held in its jaws
         P.position.set(o.position.x + fwd.x, o.position.y + fwd.y - .35, o.position.z + fwd.z); P.rotation.set(0, 0, q.side * 1.35); flail(.6);
         P.visible = o.position.y > -1.4;
       }
@@ -3219,7 +3255,7 @@ window.__boot = function () {
   function paint(word, dir) {   // road paint: a word and a fat arrow, a little worn
     if (paints[word]) return paints[word];
     const c = document.createElement("canvas"); c.width = 512; c.height = 768; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.textAlign = "center";
-    let fs = 190; do x.font = `${fs -= 6}px Shrikhand, sans-serif`; while (x.measureText(word).width > 480); x.save(); x.translate(256, 735); x.scale(1, 1.5); x.fillText(word, 0, 0); x.restore();
+    let fs = 190; do x.font = `${fs -= 6}px 'Spicy Rice', sans-serif`; while (x.measureText(word).width > 480); x.save(); x.translate(256, 735); x.scale(1, 1.5); x.fillText(word, 0, 0); x.restore();
     x.translate(256, 280); x.rotate({ up: 0, right: PI2, down: Math.PI, left: -PI2, both: 0 }[dir]);
     const arrow = () => { x.beginPath(); x.moveTo(0, -210); x.lineTo(150, -40); x.lineTo(62, -40); x.lineTo(62, 200); x.lineTo(-62, 200); x.lineTo(-62, -40); x.lineTo(-150, -40); x.fill(); };
     if (dir === "both") for (const s of [-1, 1]) { x.save(); x.translate(s * 125, 0); x.rotate(s * PI2); x.scale(.75, .55); arrow(); x.restore(); } else arrow();
@@ -3251,7 +3287,7 @@ window.__boot = function () {
 
   /* ---------- flow between menu, run and game over ---------- */
   function start() {
-    settleSkins(true);
+    stopTrying(); settleSkins(true);
     previewTheme = null; drawer.classList.add("hidden"); closeSide(); menuOnly.forEach(b => b.classList.add("hidden")); muteBtn.classList.remove("hidden");
     reset(!tutDone);
     if (!tutDone) { S.tut = { step: 0, t: 0, lanes: 0 }; S.qAt = 1e9; S.owl.next = 1e9; S.bossAt = 1e9; } slots[pick].remove(model.g); P.add(model.g); model.g.position.set(0, 0, 0); model.g.rotation.set(0, 0, 0); model.g.scale.setScalar(model.sc);
@@ -3266,10 +3302,11 @@ window.__boot = function () {
   }
   function showOver() {
     const d = Math.floor(S.dist + S.bonus), isBest = d > best, prev = best; if (isBest) { best = d; try { localStorage.setItem("idBest", best); } catch (e) {} }
-    const unlocked = []; ORDER.forEach(k => OUTFITS[k].forEach(([, name, req]) => { if (req > prev && req <= best) unlocked.push(name + " (" + INFO[k][0] + ")"); }));
+    const unlocked = [];
     MAPS.forEach(([, , name, req]) => { if (req > prev && req <= best) unlocked.unshift(name + " map"); });
     const j = JOKES[dieKind] || JOKES.wall; $("otitle").textContent = j[0]; $("ojoke").textContent = pickOf(j[1]);
-    { const tot = load("idCoins", 0) + S.coins; store("idCoins", tot); $("ocoins").lastElementChild.textContent = `${S.coins} coin${S.coins === 1 ? "" : "s"} this run, ${tot.toLocaleString()} in all`; }
+    { purse += S.coins; store("idCoins", purse); const can = OUTFITS[pick].find(o => !owns(pick, o[0]) && purse >= o[2]);
+      $("ocoins").lastElementChild.textContent = `${S.coins} coin${S.coins === 1 ? "" : "s"} this run. ` + (can ? `You have ${purse.toLocaleString()}, enough for ${can[1]}.` : `${purse.toLocaleString()} to spend on outfits.`); }
     saveRun(d); countUp($("odist"), d); if (unlocked.length) setTimeout(() => sfx("fanfare"), 500); else if (isBest) setTimeout(() => sfx("chime"), 500); $("obest").textContent = best.toLocaleString(); { const nx = MAPS.find(m => m[3] > best), nn = $("onext"); nn.classList.toggle("hidden", !nx || unlocked.length > 0); if (nx) nn.textContent = `Run ${nx[3].toLocaleString()} m to open ${nx[2]}. ${d < best ? "" : (nx[3] - best).toLocaleString() + " m short this time."}`; } $("onew").classList.toggle("hidden", !isBest); $("onew").textContent = unlocked.length ? "Your longest run yet. You opened: " + unlocked.join(", ") + "." : "Your longest run yet.";
     const ot = $("otitle"); ot.style.animation = "none"; void ot.offsetWidth; ot.style.animation = "";
     mode = "over"; hud.classList.add("hidden"); over.classList.remove("hidden"); $("again").focus();
