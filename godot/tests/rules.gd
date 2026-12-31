@@ -1,5 +1,5 @@
 extends Node
-# Plays the game by itself and checks the rules. Run: godot --headless --fixed-fps 60 --path godot res://tests/rules.tscn -- events|turns|shop|hits|hearts|cards|bot|pickups|soak
+# Plays the game by itself and checks the rules. Run: godot --headless --fixed-fps 60 --path godot res://tests/rules.tscn -- events|turns|shop|hits|hearts|cards|bot|pickups|intro|touch|flags|soak
 var g: Game
 var bad := 0
 func ok(what: String, good: bool) -> void:
@@ -185,3 +185,40 @@ func bot() -> void:   # plays whole runs by the rules, looking at every hit: was
 			var cn: Array = g.world.coins.filter(func(q): return q.got < 0 and q.z < 0 and q.z > -30).map(func(q): return -q.z)
 			if s.hang != s.hang and not g.events.q and g.world.corner_z() < -34 and s.leg_t + 1.5 < s.t: cn.append(0.0); cn.append(30.0); cn.sort(); for j in cn.size() - 1: worst = maxf(worst, cn[j + 1] - cn[j])
 		ok("run %d: %d m, %d hits, %d of them phantom, widest coin gap %.0f m, %d coins" % [sd, s.dist, hits_, phantom, worst, s.coins], phantom == 0 and worst < 16)
+func intro() -> void:   # the first-run lesson with clumsy players: every fall has its obstacle there and in sight, and corners never leave the lesson waiting for something that is gone
+	for sd in 12:
+		seed(sd); Save.lesson_done = false; g.start(true); var s := g.s; var bad := 0; var falls := 0; var turned := 0; var leg = g.leg; var n := 0; var rate: float = [.01, .03, .06][sd % 3]; var idle := 0
+		while g.lesson and n < 60 * 240 and g.mode == "run":
+			n += 1
+			if not s.fall and randf() < rate: press(["left", "right", "jump", "slide"].pick_random())
+			if g.events.turning() and randf() < .1: g.move(g.leg.allowed[0])
+			var was: bool = not s.fall.is_empty(); go(1); s = g.s
+			if g.leg != leg: leg = g.leg; turned += 1
+			if g.lesson and g.lesson.step in [1, 2, 3]:
+				var o: Dictionary = g.lesson.o
+				if o and not s.fall and o not in g.world.obs: bad += 1
+			if not s.fall.is_empty() and not was:
+				falls += 1
+				if not g.world.obs.any(func(o): return o.hit and o.m.visible and absf(o.m.position.z) < 2 and absf(o.m.position.x - s.lane * Data.LW) < 2): bad += 1
+		ok("lesson %d: %d falls, %d corners, %d bad, %d s" % [sd, falls, turned, bad, n / 60], bad == 0 and (not g.lesson or g.mode != "run"))
+func touch() -> void:   # swipes from a finger with any number (an iPhone counts up from a large one), and a tap on the character
+	for id in [0, 1, 1833472913]:
+		fresh("beach"); g.s.q_at = 1e9; g.s.owl_next = 1e9; swipe(id, Vector2(60, 0)); var a: float = g.s.target; swipe(id, Vector2(-60, 0)); swipe(id, Vector2(-60, 0)); var b: float = g.s.target; swipe(id, Vector2.ZERO); go(3); ok("finger %d moves and jumps" % id, a == 1 and b == -1 and g.s.h > 0)
+		fresh("beach"); swipe(id, Vector2(0, 60)); ok("finger %d slides" % id, g.s.slide > 0)
+	g.home()
+	for k in Data.ORDER:
+		g.choose(k); go(90); var y0 := g.me.rotation.y; g.spin(); var far := 0.0; var t := 0
+		while g.spin_l > 0 and t < 600: go(1); t += 1; far = maxf(far, absf(g.me.rotation.y - y0))
+		ok("%s turns all the way round in %.1f s" % [k, t / 60.0], far > 6.2 and absf(g.me.rotation.y - y0) < .02 and t > 180 and t < 360)
+func swipe(id: int, by: Vector2) -> void:
+	var e := InputEventScreenTouch.new(); e.index = id; e.position = Vector2(200, 400); e.pressed = true; g._input(e)
+	if by: var d := InputEventScreenDrag.new(); d.index = id; d.position = Vector2(200, 400) + by; g._input(d)
+	var u := InputEventScreenTouch.new(); u.index = id; u.position = Vector2(200, 400) + by; u.pressed = false; g._input(u)
+func flags() -> void:   # the festival banner lies across your lane at the moment it hits you, from either side
+	var seen := {}; seed(2)
+	for i in 40:
+		fresh("junk"); go(20); g.s.hp = 3; g.events.start(); var q = g.events.q
+		if q.kind != "banner" or seen.has(q.side): continue
+		while not g.s.fall and g.mode == "run": go(1)
+		var tip: Vector3 = q.n.arm.global_transform * Vector3(0, 0, -6.6); seen[q.side] = signf(tip.x) != signf(q.side) and absf(tip.z) < 2
+	ok("the banner is across the road when it hits, from both sides", seen.get(-1, false) and seen.get(1, false))

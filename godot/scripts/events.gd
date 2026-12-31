@@ -32,7 +32,7 @@ func start(force := "") -> void:
 		"car":   # the car comes from the side you are steering away from, so the prompt and the way out always agree
 			e.open = [e.lane - 1, e.lane + 1].filter(func(l): return l >= -1 and l <= 1).pick_random(); e.need = "left" if e.open < e.lane else "right"; e.side = 1 if e.open < e.lane else -1; e.o.position = Vector3(e.side * 8.5, 0, Z); e.o.rotation.y = e.side * PI / 2; Sound.play("skid")
 		"crab": e.need = "jump"; e.o.position = Vector3(e.lane * Data.LW, -1.9, Z)
-		"banner": e.need = "slide"; e.side = [-1, 1].pick_random(); e.o.position = Vector3(e.side * 3.6, 0, Z); e.n.arm.rotation.y = 0.0 if e.side > 0 else PI
+		"banner": e.need = "slide"; e.side = [-1, 1].pick_random(); e.o.position = Vector3(e.side * 3.6, 0, Z); e.n.arm.rotation.y = PI
 		"mast": e.need = "jump"; e.side = [-1, 1].pick_random(); e.o.position = Vector3(e.side * 3.7, 0, Z)
 		"vine": e.need = "jump"; e.o.position = Vector3(0, 0, Z - 2)
 	if k in ["shark", "crab"]: e.beast = load("res://assets/mat/" + ("reefshark" if k == "shark" else "crab") + ".tres")
@@ -124,8 +124,8 @@ func update(dt: float, sp: float) -> void:
 			if q.hurt and not q.honk and q.t > .5: q.honk = true; Sound.play("honk")
 		"crab": o.position.y = minf(0, o.position.y + dt * 3); claws(.2 + maxf(0, sin(s.t * 14)) * .6); o.position.x += ((-5.0 if q.lane > 0 else 5.0) * dt if q.t > .3 else 0.0) if q.hurt else sin(s.t * 6) * dt * 1.5
 		"banner":
-			var a := minf(1, p * 1.1); n.arm.rotation.y = -a * H if q.side > 0 else PI + a * H
-			if not pr: n.arm.rotation.y += -q.side * minf(1.5, q.t * 3)
+			var a := minf(1, p * 1.1); n.arm.rotation.y = PI - q.side * a * H   # from beside you to right across the road, whichever side the pole is on
+			if q.phase == "ok": n.arm.rotation.y += -q.side * minf(1.5, q.t * 3)
 		"mast":
 			var a := minf(1, pow(maxf(0, p) * 1.25, 2.2)); n.p.rotation.z = q.side * a * H
 			if a >= 1 and not q.landed: q.landed = true; Sound.play("thud"); s.shake = .25; Save.buzz(15)

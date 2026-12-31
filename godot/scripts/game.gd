@@ -54,7 +54,17 @@ func resize() -> void:
 
 # ---------- home, run, game over ----------
 func choose(k: String) -> void:
-	stop_trying(); Save.pick = k; Save.store(); me = runners[k]; sel_t = 0; ui.dress()
+	stop_trying(); Save.pick = k; Save.store(); me = runners[k]; sel_t = 0; spin_l = 0; spin_v = 0; ui.dress()
+var spin_l := 0.0; var spin_v := 0.0   # tap the character: one slow turn all the way round. Another tap on the way adds one more
+func spin() -> void: spin_l = minf(spin_l + TAU, 9.5); turn = ""
+func spin_tick(dt: float) -> void:
+	if spin_l <= 0: return
+	spin_v += (minf(1.75, spin_l * 1.8 + .05) - spin_v) * (1 - exp(-5 * dt)); spin_l -= spin_v * dt; turn_at = maxf(turn_at, menu_t + 5)
+	if spin_l <= 0: spin_l = 0; spin_v = 0
+func _unhandled_input(e: InputEvent) -> void:   # a tap no button took (a finger arrives here as a mouse too)
+	if mode != "menu" or ui.panel_open() or not (e is InputEventMouseButton and e.pressed and e.button_index == 1): return
+	var at: Vector2 = e.position * Vector2(view.size) / Vector2(get_window().size); var o := cam.project_ray_origin(at); var d := cam.project_ray_normal(at); var p := o - d * (o.z / d.z)
+	if absf(p.x) < .75 and p.y > -.15 and p.y < 2.2: spin()
 var turn := ""; var turn_t := 0.0; var turn_at := 6.0   # looking round on the home screen
 func look_round(d: int) -> void: turn = "turnr" if d > 0 else "turnl"; turn_t = 0; turn_at = menu_t + 7 + randf() * 5
 func cycle(d: int) -> void: choose(Data.ORDER[(Data.ORDER.find(Save.pick) + d + 3) % 3]); look_round(d)
@@ -157,6 +167,7 @@ func slide() -> void:
 	if s.h > 0: s.dive = true; s.vy = minf(s.vy, -13)
 	else: s.slide = .72; s.rolling = false
 var from := Vector2.INF; var acted := false
+var finger := 0   # the finger last put down. An iPhone gives every touch a new, large number, so it can't be assumed to be 0
 func _input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed(): Sound.begin()
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -178,7 +189,7 @@ func _input(e: InputEvent) -> void:
 		elif mode == "over" and k in [KEY_ESCAPE, KEY_M]: home()
 	if mode != "run": from = Vector2.INF; return
 	var at := Vector2.INF; var down := false; var up := false   # swipes: a finger, or a mouse held down
-	if e is InputEventScreenTouch and e.index == 0: at = e.position; down = e.pressed; up = not e.pressed
+	if e is InputEventScreenTouch and (e.pressed or e.index == finger): finger = e.index; at = e.position; down = e.pressed; up = not e.pressed
 	if e is InputEventMouseButton and e.button_index == 1 and e.device != InputEvent.DEVICE_ID_EMULATION: at = e.position; down = e.pressed; up = not e.pressed
 	if down:
 		from = at
@@ -189,7 +200,7 @@ func _input(e: InputEvent) -> void:
 		if from != Vector2.INF and not acted:
 			jump()
 	if up: from = Vector2.INF
-	if from != Vector2.INF and ((e is InputEventScreenDrag and e.index == 0) or (e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION)):
+	if from != Vector2.INF and ((e is InputEventScreenDrag and e.index == finger) or (e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION)):
 		var d: Vector2 = e.position - from
 		if d.length() < 28:
 			return
@@ -292,7 +303,8 @@ func do_turn(d: int) -> void:   # turn the whole world 90 degrees so the new roa
 	if not next_leg:
 		next_leg = world.make_leg(s.next_theme)
 	leg = next_leg; next_leg = null; world.legs.erase(leg); world.legs.append(leg); leg.n.visible = true; leg.n.position = Vector3(0, -Data.THEMES[leg.theme].floor, -Data.PH); leg.n.rotation = Vector3.ZERO
-	world.populate(-30, world.corner_z() + 24)
+	if lesson: lesson.o = {}   # the lesson lays its own obstacles
+	else: world.populate(-30, world.corner_z() + 24)
 	s.next_theme = pick_theme(leg.theme)
 	s.leg_t = s.t
 	if leg.theme != was:
@@ -360,9 +372,14 @@ func mark(i: int, x: float, z: float) -> void:
 	if not marks.has(i):
 		var o := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2, 4.4); var m := ShaderMaterial.new(); m.shader = world.code("shader_type spatial;\nrender_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;\nuniform sampler2D t : filter_linear_mipmap_anisotropic;\nvoid fragment() { ALBEDO = vec3(1.0); ALPHA = texture(t, UV).a; }"); m.set_shader_parameter("t", world.tex(world.extra["paint_" + ["move", "jump", "slide", "go"][i]])); p.material = m; o.mesh = p; o.cast_shadow = 0; world.add_child(o); marks[i] = o
 	marks[i].visible = true; marks[i].position = Vector3(x, .04, z)
-func task(i: int) -> void: lesson.step = i; lesson.done = false; lesson.o = world.take(STEPS[i][0], roundi(s.target), -36)
+func task(i: int) -> void:   # only with room to finish before the next corner; otherwise the lesson waits until you have turned it
+	lesson.step = i; lesson.done = false; lesson.o = world.take(STEPS[i][0], roundi(s.target), -36) if events.tq == "" and world.corner_z() < -70 else {}
 func teach(dt: float) -> void:
 	var L := lesson; L.t += dt; s.gap = maxf(s.gap, .55)
+	if events.tq != "" or (L.step in [1, 2, 3] and not L.o):
+		ui.cue(""); mark(-1, 0, 0)
+		if L.step in [1, 2, 3] and events.tq == "": task(L.step)
+		return
 	if L.step == 0:
 		L.z += s.v * dt
 		if L.z > 5:
@@ -457,14 +474,14 @@ func menu_tick(dt: float) -> void:
 	s.t += dt; world.water_z += 3 * dt; menu_t += dt; sel_t += dt; turn_t += dt
 	if turn_t > 1.17: turn = ""
 	if menu_t > turn_at: look_round([-1, 1].pick_random())
-	var at := Data.ORDER.find(Save.pick)
+	spin_tick(dt); var at := Data.ORDER.find(Save.pick)
 	for i in 3:   # only the chosen one is on the beach; the others wait out of view
 		var r: Runner = runners[Data.ORDER[i]]
 		var to: float = [0.0, -4.6, 4.6][(i - at + 3) % 3]
 		if absf(to - r.position.x) > 6:
 			r.position.x = to
 		r.position.x += (to - r.position.x) * (1 - exp(-9 * dt))
-		r.rotation = Vector3(0, PI - r.position.x * .22, 0)
+		r.rotation = Vector3(0, PI - r.position.x * .22 - (spin_l if r == me else 0.0), 0)
 		r.visible = absf(r.position.x) < 4
 		if not r.visible:
 			continue

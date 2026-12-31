@@ -1293,8 +1293,11 @@ window.__boot = function () {
   buyEl.addEventListener("click", buyOutfit);
   function choose(k) {
     stopTrying(); pick = CH[k] ? k : "shark"; try { localStorage.setItem("bbChar", pick); } catch (e) {}
-    model = models[pick]; selT = 0; clearTimeout(nameT); $("cname").textContent = INFO[pick][0]; $("cname").style.fontSize = ""; renderOutfits();
+    model = models[pick]; selT = spinL = spinV = 0; clearTimeout(nameT); $("cname").textContent = INFO[pick][0]; $("cname").style.fontSize = ""; renderOutfits();
   }
+  let spinL = 0, spinV = 0;   // tap the character: one slow turn all the way round. Another tap on the way adds one more
+  const spin = () => { spinL = Math.min(spinL + 6.2832, 9.5); turnK = ""; };
+  function spinTick(dt) { if (!spinL) return 0; spinV += (Math.min(1.75, spinL * 1.8 + .05) - spinV) * (1 - Math.exp(-5 * dt)); spinL -= spinV * dt; if (spinL <= 0) spinL = spinV = 0; turnAt = Math.max(turnAt, menuT + 5); return -spinL; }
   let turnK = "", turnT = 0, turnAt = 6;   // looking round on the home screen: when you switch character, and now and then
   const lookRound = d => { turnK = d > 0 ? "turnr" : "turnl"; turnT = 0; turnAt = menuT + 7 + R() * 5; };
   const cycle = d => { choose(ORDER[(ORDER.indexOf(pick) + d + 3) % 3]); lookRound(d); };
@@ -2355,7 +2358,7 @@ window.__boot = function () {
     return key;
   }
   function* warmObs(theme) { for (const type in OBST[theme]) for (let i = 0; i < OBST[theme][type].length; i++) { obsTpl(theme, type, i); yield; } }   // built ahead of time, while the next stretch of road is
-  function takeObs(type) { const key = obsTpl(leg.theme, type, (R() * OBST[leg.theme][type].length) | 0), m = obsPool[key].pop() || TPL[key].clone(); m.rotation.copy(TPL[key].rotation); m.userData = { key, box: TPL[key].userData.box }; return m; }
+  function takeObs(type) { const key = obsTpl(leg.theme, type, (R() * OBST[leg.theme][type].length) | 0), m = obsPool[key].pop() || TPL[key].clone(); m.rotation.copy(TPL[key].rotation); m.visible = true; m.userData = { key, box: TPL[key].userData.box }; return m; }
   const knockOf = o => { const [th, ty, i] = o.m.userData.key.split("-"); return KNOCK[th][ty][i]; };
   function obstacleProps() { obsVer++; }   // sculpted versions have arrived: build fresh ones from now on
   const dropObs = o => { scene.remove(o.m); if (o.m.userData.key.endsWith("-v" + obsVer)) obsPool[o.m.userData.key].push(o.m); };
@@ -2610,7 +2613,7 @@ window.__boot = function () {
     sharks.forEach(g => { const x = g.position.x, z = g.position.z - jz; g.position.x = x * c + z * s; g.position.z = -x * s + z * c; });
     seedSharks();
     leg = S.nextLeg || (S.legJob ? runAll(S.legJob) : makeLeg(110 + R() * 60, 0, S.nextTheme)); S.nextLeg = null; S.legJob = null; leg.g.position.set(0, -FLOOR[leg.theme], -PH); scene.add(leg.g); legs.push(leg);
-    populate(-30, jzNow() + 24);
+    if (S.tut) S.tut.o = null; else populate(-30, jzNow() + 24);   // the lesson lays its own obstacles
     S.nextTheme = pickTheme(leg.theme); S.legT = S.t; if (leg.theme !== old.theme) showZone();
     camYaw += th; pYaw += th; S.lane = 0; S.lv = 0; S.target = 0; S.lean = 0; S.pending = 0; S.tq = null; S.ts = 1; S.qAt = Math.max(S.qAt, S.dist + 35);
     hint.classList.add("hidden");
@@ -2723,7 +2726,7 @@ window.__boot = function () {
     else if (kind === "car") { const opts = [lane - 1, lane + 1].filter(l => l >= -1 && l <= 1); open = pickOf(opts); need = open < lane ? "left" : "right";
       side = open < lane ? 1 : -1; obj = qteObj("car", mkCar); obj.position.set(side * 8.5, 0, Z0); obj.rotation.y = side * PI2; sfx("skid"); }
     else if (kind === "crab") { need = "jump"; obj = qteObj("crab", mkCrab); obj.position.set(lane * LW, beast.crab ? -1.9 : -1.2, Z0); }
-    else if (kind === "banner") { need = "slide"; side = pickOf([-1, 1]); obj = qteObj("banner", mkBanner); obj.position.set(side * 3.6, 0, Z0); obj.userData.arm.rotation.y = side > 0 ? 0 : Math.PI; }
+    else if (kind === "banner") { need = "slide"; side = pickOf([-1, 1]); obj = qteObj("banner", mkBanner); obj.position.set(side * 3.6, 0, Z0); obj.userData.arm.rotation.y = Math.PI; }
     else if (kind === "mast") { need = "jump"; side = pickOf([-1, 1]); obj = qteObj("mast", mkMast); obj.position.set(side * 3.7, 0, Z0); }
     else { need = "jump"; obj = qteObj("vine", mkVineGap); obj.position.set(0, 0, Z0 - 2); }
     const safe = kind === "car" ? open : kind === "shark" || kind === "pig" ? lane - side : lane; clearUps(-22, -9);   // the coins move over and show the way out
@@ -2819,8 +2822,8 @@ window.__boot = function () {
       [-1, 1].forEach(s => { u["pin" + s].rotation.z = s * (.2 + Math.max(0, sn) * .6); for (let i = 0; i < 3; i++) u["l" + s + i].rotation.x = Math.sin(S.t * 20 + i * 2) * .4; });
       o.position.x += q.hurt ? (q.lane > 0 ? -1 : 1) * 5 * dt * (q.t > .3 ? 1 : 0) : Math.sin(S.t * 6) * dt * 1.5;
     } else if (q.kind === "banner") {
-      const a = Math.min(1, p * 1.1); u.arm.rotation.y = q.side > 0 ? -a * PI2 * (q.phase === "prompt" ? 1 : 1) : Math.PI + a * PI2;
-      if (q.phase !== "prompt") u.arm.rotation.y += (q.side > 0 ? -1 : 1) * Math.min(1.5, q.t * 3);
+      const a = Math.min(1, p * 1.1); u.arm.rotation.y = Math.PI - q.side * a * PI2;   // from beside you to right across the road, whichever side the pole is on
+      if (q.phase === "ok") u.arm.rotation.y += (q.side > 0 ? -1 : 1) * Math.min(1.5, q.t * 3);
     } else if (q.kind === "mast") {
       const a = Math.min(1, Math.pow(p * 1.25, 2.2)); u.p.rotation.z = q.side * a * PI2;
       if (a >= 1 && !q.landed) { q.landed = true; sfx("thud"); S.shake = .25; buzz(15); }
@@ -3312,8 +3315,8 @@ window.__boot = function () {
         turnT += rdt; if (turnT > 1.17) turnK = ""; if (menuT > turnAt && !reduceMo) lookRound(R() < .5 ? -1 : 1);
         if (MOVES) ORDER.forEach(o => { const x = models[o]; if (!x.skin) return; const on = x === m && turnK, mv = x.move || (x.move = {}); mv.dt = rdt; mv.tau = .16; mv.key = on ? "turn" : "stance"; mv.pose = on ? mocap(pzA, turnK, turnT / 1.17) : null; mv.stand = on ? slots[o].getWorldPosition(fv).y + m.g.position.y : null; });
         ORDER.forEach(o => { if (o !== pick) { models[o].g.scale.setScalar(models[o].sc); models[o].g.position.y = 0; } }); }
-      ORDER.forEach(k => { const s = slots[k], rel = (ORDER.indexOf(k) - ORDER.indexOf(pick) + 3) % 3, e = 1 - Math.exp(-9 * rdt), to = [0, -4.6, 4.6][rel];   // only the chosen one is on the beach; the others wait out of view
-        if (Math.abs(to - s.position.x) > 6) s.position.x = to; s.position.x += (to - s.position.x) * e; s.position.z = 0; s.rotation.y = -s.position.x * .22; s.visible = Math.abs(s.position.x) < 4; }); }
+      const spun = spinTick(rdt); ORDER.forEach(k => { const s = slots[k], rel = (ORDER.indexOf(k) - ORDER.indexOf(pick) + 3) % 3, e = 1 - Math.exp(-9 * rdt), to = [0, -4.6, 4.6][rel];   // only the chosen one is on the beach; the others wait out of view
+        if (Math.abs(to - s.position.x) > 6) s.position.x = to; s.position.x += (to - s.position.x) * e; s.position.z = 0; s.rotation.y = -s.position.x * .22 + (k === pick ? spun : 0); s.visible = Math.abs(s.position.x) < 4; }); }
     else if (mode === "dying") { S.t += rdt; { const bl = modelBlend(model); blendIn(bl); updateDeath(rdt); blendOut(bl, "die", rdt, model.skin && MOVES ? 1e-4 : .06); if (model.skin && MOVES) { const w = dieKind === "sea" || dieKind === "vine" || dieKind === "shark"; model.move = { key: "die", dt: rdt, tau: .06, pose: null, stand: w ? null : 0 }; } } if (S.q && S.q.kind === "crab" && dieKind !== "crab") updateQte(rdt, 0); }
     else if (mode === "over") { S.t += rdt; }
     if (shadowsLeaving && (mode === "menu" || mode === "over")) dropShadows();
@@ -3432,9 +3435,11 @@ window.__boot = function () {
   }
   const LESSON = [null, ["crate", "Jump", "up"], ["limbo", "Slide", "down"], ["coral", "Go round", "both"]];
   function lay(word, dir, x, z) { const m = paint(word, dir); m.position.set(x, .04, z); if (S.tut.mark && S.tut.mark !== m) scene.remove(S.tut.mark); scene.add(m); S.tut.mark = m; }
-  function tutObs(type) { const l = Math.round(S.target), m = takeObs(type); m.position.set(l * LW, 0, -36); scene.add(m); const o = { m, lane: l, type, box: m.userData.box }; obs.push(o); S.tut.o = o; S.tut.done = false; }
+  function tutObs(type) {   // only with room to finish before the next corner; otherwise the lesson waits until you have turned it
+    S.tut.done = false; if (S.tq || jzNow() > -70) { S.tut.o = null; return; } const l = Math.round(S.target), m = takeObs(type); m.position.set(l * LW, 0, -36); scene.add(m); const o = { m, lane: l, type, box: m.userData.box }; obs.push(o); S.tut.o = o; }
   function tutTick(dt) {
     const tu = S.tut; tu.t += dt; S.gap = Math.max(S.gap, .55);
+    if (S.tq || (tu.step > 0 && tu.step < 4 && !tu.o)) { cue(); if (tu.mark) { scene.remove(tu.mark); tu.mark = null; } if (tu.step > 0 && tu.step < 4 && !S.tq) tutObs(LESSON[tu.step][0]); return; }
     if (tu.step === 0) {
       if (!tu.mark) lay("Move", "both", 0, -17); else { tu.mark.position.z += S.v * dt; if (tu.mark.position.z > 5) tu.mark.position.z = -26; tu.mark.position.x = Math.round(S.target) * LW; }
       cue("left", "right"); if (tu.lanes >= 2) { tu.step = 1; cue(); tutObs(LESSON[1][0]); }
@@ -3512,9 +3517,9 @@ window.__boot = function () {
   const ray = new T.Raycaster(), ndc = new T.Vector2();
   cv.addEventListener("pointerdown", e => {
     sx = e.clientX; sy = e.clientY; acted = false;
-    if (mode === "menu") {   // tap a character in the lineup to pick them
+    if (mode === "menu") {   // tap the character to turn them round
       const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
-      const hit = ray.intersectObjects(lineup.children, true)[0]; if (hit) { let o = hit.object; while (o && !o.userData.key) o = o.parent; if (o) choose(o.userData.key); }
+      const o = ray.ray.origin, d = ray.ray.direction, k = -o.z / d.z, x = o.x + d.x * k, y = o.y + d.y * k; if (Math.abs(x) < .75 && y > -.15 && y < 2.2) { sx = null; spin(); }
     }
   });
   cv.addEventListener("pointermove", e => {
