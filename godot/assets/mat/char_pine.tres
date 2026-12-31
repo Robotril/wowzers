@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_map_rim1p0_rim_pow2p6_skin_nmap.gdshader" id="1_cwwk8"]
+[ext_resource type="Texture2D" path="res://assets/tex/e0721dab6b2f.webp" id="2_af6ca"]
+[ext_resource type="Texture2D" path="res://assets/tex/f858f5276164.webp" id="3_hg2bs"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_cwwk8")
+shader_parameter/u_color = Vector3(1, 1, 1)
+shader_parameter/u_spec = Vector3(0.133, 0.133, 0.133)
+shader_parameter/u_shin = 22.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 1.0
+shader_parameter/u_map = ExtResource("2_af6ca")
+shader_parameter/u_nmap = ExtResource("3_hg2bs")
+shader_parameter/u_ns = Vector2(1, 1)
+shader_parameter/u_h = 1.0
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.0
+shader_parameter/u_beastlift = 0.0

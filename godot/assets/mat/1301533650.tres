@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_map_nmap_smap_wet.gdshader" id="1_okwjc"]
+[ext_resource type="Texture2D" path="res://assets/tex/94eb3e964508.webp" id="2_pqle0"]
+[ext_resource type="Texture2D" path="res://assets/tex/3c88f3c3e6af.webp" id="3_6fojl"]
+[ext_resource type="Texture2D" path="res://assets/tex/39359a802b9a.webp" id="4_20yua"]
+[ext_resource type="Texture2D" path="res://assets/tex/863b54512e22.webp" id="5_bwhf6"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_okwjc")
+shader_parameter/u_color = Vector3(0.478431, 0.333333, 0.211765)
+shader_parameter/u_spec = Vector3(0.290196, 0.25098, 0.211765)
+shader_parameter/u_shin = 22.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 1.0
+shader_parameter/u_map = ExtResource("2_pqle0")
+shader_parameter/u_nmap = ExtResource("3_6fojl")
+shader_parameter/u_ns = Vector2(0.8, -0.8)
+shader_parameter/u_smap = ExtResource("4_20yua")
+shader_parameter/u_wet = ExtResource("5_bwhf6")
+shader_parameter/u_wetk = Vector2(0.05, 0.22)
+shader_parameter/u_h = 1.0
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.0
+shader_parameter/u_beastlift = 0.0

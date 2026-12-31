@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_two_map_shark_rim0p35_rim_pow3p0.gdshader" id="1_4cuus"]
+[ext_resource type="Texture2D" path="res://assets/tex/db583e928519.webp" id="2_1nft8"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_4cuus")
+shader_parameter/u_color = Vector3(1, 1, 1)
+shader_parameter/u_spec = Vector3(0.078, 0.094, 0.11)
+shader_parameter/u_shin = 30.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 1.0
+shader_parameter/u_map = ExtResource("2_1nft8")
+shader_parameter/u_h = 1.75
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.22
+shader_parameter/u_beastlift = 0.0
+shader_parameter/bt = 0.0
+shader_parameter/act = 0.0

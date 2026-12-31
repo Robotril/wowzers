@@ -16,7 +16,7 @@ def call(method, path, body=None, ctype="application/json"):
     except urllib.error.HTTPError as e: sys.exit(f"{method} {path.split('?')[0]} -> {e.code} {e.read()[:400].decode(errors='replace')}")
 
 files = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n")
-files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", ".")) and f not in ("music-10min.mp3", "tropical-loop.wav", "HANDOFF.md")]   # the old music is kept in the repo but no longer used
+files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", "godot/", ".")) and f not in ("music-10min.mp3", "tropical-loop.wav", "HANDOFF.md", "CREDITS.md")]   # the old music is kept in the repo but no longer used
 manifest = {}
 for f in files:
     data = open(os.path.join(ROOT, f), "rb").read()

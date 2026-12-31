@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_blend.gdshader" id="1_0oaau"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0oaau")
+shader_parameter/u_color = Vector3(0.623529, 0.909804, 1)
+shader_parameter/u_spec = Vector3(0.0666667, 0.0666667, 0.0666667)
+shader_parameter/u_shin = 120.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 0.6
+shader_parameter/u_h = 1.0
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.0
+shader_parameter/u_beastlift = 0.0

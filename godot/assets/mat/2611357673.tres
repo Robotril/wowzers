@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/basic_fog_lamb_far0p00003.gdshader" id="1_asksg"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_asksg")
+shader_parameter/u_color = Vector3(0.231373, 0.156863, 0.109804)
+shader_parameter/u_op = 1.0
+shader_parameter/u_uvo = Vector2(0, 0)
+shader_parameter/u_uvs = Vector2(1, 1)

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b2340">
+<title>Island Dash</title>
+<style>
+  html, body { margin:0; height:100%; background:#0b2340; overflow:hidden; touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  canvas { display:block; outline:none; touch-action:none; }
+  #load { position:fixed; inset:0; display:grid; place-items:center; background:#0b2340; color:#fff; font:700 1.1rem/1.5 "Trebuchet MS", sans-serif; text-align:center; }
+  #load[hidden] { display:none; }
+  #bar { width:min(56vw, 18rem); height:.8rem; border-radius:.4rem; background:#07182d; overflow:hidden; }
+  #bar i { display:block; height:100%; width:100%; background:#ffc93c; border-radius:inherit; transform:scaleX(0); transform-origin:left; transition:transform .2s ease-out; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load" role="status" aria-label="Loading Island Dash"><div id="bar"><i></i></div></div>
+<script>
+// the engine is stored gzipped (35 MB becomes about 9), because many hosts refuse files over 25 MB; unpack it as it arrives
+const get = window.fetch;
+window.fetch = async (u, o) => {
+  if (!String(u.url || u).split("?")[0].endsWith(".wasm")) return get(u, o);
+  const r = await get(String(u.url || u).replace(".wasm", ".wasm.bin"), o);
+  if (!r.ok) return r;
+  return new Response(r.body.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": "application/wasm" } });
+};
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+const load = document.getElementById("load"), bar = load.querySelector("i"), engine = new Engine($GODOT_CONFIG);
+const fail = t => { load.hidden = false; load.textContent = t; };
+if (!("DecompressionStream" in window) || !Engine.isWebGLAvailable(2)) fail("This browser is too old for the game. Update it, or try another one.");
+else engine.startGame({ onProgress: (n, all) => { if (all) bar.style.transform = "scaleX(" + Math.min(1, n / all) + ")"; } })
+  .then(() => { load.hidden = true; }, e => { console.error(e); fail("The game didn't load. Check your connection, then reload the page."); });
+</script>
+</body>
+</html>

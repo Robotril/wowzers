@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_two.gdshader" id="1_suwly"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_suwly")
+shader_parameter/u_color = Vector3(0.0784314, 0.0784314, 0.0941176)
+shader_parameter/u_spec = Vector3(0.0666667, 0.0666667, 0.0666667)
+shader_parameter/u_shin = 50.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 1.0
+shader_parameter/u_h = 1.0
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.0
+shader_parameter/u_beastlift = 0.0

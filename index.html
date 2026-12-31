@@ -32,7 +32,7 @@
   #dist small { font-size:.5em; margin-left:.12em; }
   #dist.tick { animation:tick .5s var(--ease-out) both; color:var(--gold); }
   @keyframes tick { 0% { transform:scale(1); } 30% { transform:scale(1.3); } 100% { transform:scale(1); } }
-  #hudbest { font-size:1rem; margin-top:.15rem; font-variant-numeric:tabular-nums; -webkit-text-stroke:.22em var(--ink); paint-order:stroke fill; }
+  #hudbest, #owlname { font-size:1rem; margin-top:.15rem; font-variant-numeric:tabular-nums; -webkit-text-stroke:.22em var(--ink); paint-order:stroke fill; }
   #coins { display:flex; align-items:center; gap:.4rem; margin-top:.35rem; font-size:1.35rem; line-height:1; font-variant-numeric:tabular-nums; -webkit-text-stroke:.2em var(--ink); paint-order:stroke fill; transform-origin:left center; }
   #coins i, #ocoins i, #purse i, #buy i { box-sizing:border-box; width:1.35rem; height:1.35rem; border-radius:50%; background:var(--gold); border:.22rem solid #f29a1f; box-shadow:0 0 0 .14rem var(--ink); }
   #coins.tick { animation:ctick .22s var(--ease-out); } @keyframes ctick { 40% { transform:scale(1.22); } }
@@ -42,6 +42,7 @@
   #owlbar { flex:1; height:.6rem; border-radius:1rem; background:var(--ink); padding-right:.6rem; }
   #owlfill { position:relative; height:100%; border-radius:1rem; width:0; background:var(--pink); transition:width .2s linear; }
   #owlfill svg { position:absolute; right:-.85rem; top:50%; width:1.15rem; height:1.15rem; padding:.28rem; margin-top:-.86rem; background:var(--gold); color:var(--ink); border-radius:50%; stroke-width:2.4; }
+  #owlname { margin-top:.45rem; }
   #hint { position:absolute; left:0; right:0; bottom:18%; z-index:1; text-align:center; pointer-events:none; font-size:clamp(1.7rem,6.5vw,2.8rem); -webkit-text-stroke:.16em var(--ink); paint-order:stroke fill; padding:0 1rem; text-wrap:balance; }
   #zone { position:absolute; left:0; right:0; top:max(15%, 8.8rem); z-index:1; text-align:center; pointer-events:none; opacity:0; font-size:clamp(1.8rem,6.6vw,3.2rem); line-height:1.05; -webkit-text-stroke:.14em var(--ink); paint-order:stroke fill; text-wrap:balance; }
   /* comic book: impact words burst out of an inked starburst with Ben-Day dots, action lines and a jolt */
@@ -225,6 +226,7 @@
     <div id="coins" class="hidden"><i></i><span id="coinn">0</span></div>
     <div id="hudbest"></div>
     <div id="owlrow" role="img" aria-label="How close the Chickcharney is"><div id="owlbar"><div id="owlfill"><svg class="i"><use href="#i-owl"/></svg></div></div><svg class="i"><use href="#i-flag"/></svg></div>
+    <div id="owlname" aria-hidden="true">Chickcharney</div>
   </div>
   <div id="hint" class="display hidden"></div>
   <div id="zone" class="display"></div>
@@ -287,8 +289,9 @@
     <div class="set"><label class="lab" for="svol">Sound effects</label><input type="range" id="svol" min="0" max="100"></div>
     <h3 class="display stitle">How to play</h3>
     <dl class="how" id="how"></dl>
+    <p class="hintx">The bird behind you is a Chickcharney, the red-eyed creature of Andros folklore. Every tumble lets it gain on you.</p>
     <div class="set"><button class="map" id="retut">Practice the moves again</button></div>
-    <p class="credit">Music and some sounds made with ElevenLabs. Running, jumping and tumbling from Mixamo motion capture. Gulls by vhio and owl by hunter4708, from freesound.org. Lettering: Spicy Rice by Astigmatic and Overlock by Dario Manuel Muhafara, SIL Open Font License.</p>
+    <p class="credit">Music and sound effects made with ElevenLabs. Running, jumping and tumbling from Mixamo motion capture. Lettering: Spicy Rice by Astigmatic and Overlock by Dario Manuel Muhafara, SIL Open Font License.</p>
   </aside>
   <div id="over" class="hidden" role="dialog" aria-labelledby="otitle">
     <div class="sheet">
@@ -394,7 +397,12 @@ window.__boot = function () {
   function aenv(g, t0, peak, a, d) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(.0008, t0 + a + d); }
   // small synthesized effects: noise through a filter, or a pitched oscillator
   // recorded sounds (generated with ElevenLabs) load from sfx/; anything missing falls back to the synthesized version
-  const SAMPLES = ["step_sand", "step_wood", "step_road", "fx_splash", "fx_breach", "fx_owl_flap"], sbuf = {};
+  const SAMPLES = ["step_sand", "step_wood", "step_road", "fx_splash", "fx_breach", "fx_owl_flap",
+    ...["cooler", "crate", "shells", "bamboo", "barrier", "plank", "cart", "log", "branch", "rock", "chest", "spar", "coral", "drums", "fringe", "dancer", "barrel", "pig", "coconut", "body"].map(n => "hit_" + n)], sbuf = {};
+  // what each obstacle sounds like when you run into it, in the same order as OBST below
+  const KNOCK = { beach: { crate: ["crate", "cooler"], limbo: ["bamboo"], coral: ["shells"] }, street: { crate: ["crate", "plank"], limbo: ["barrier"], coral: ["cart"] }, forest: { crate: ["log"], limbo: ["branch"], coral: ["rock"] },
+    ocean: { crate: ["chest"], limbo: ["spar"], coral: ["coral"] }, junk: { crate: ["drums"], limbo: ["fringe"], coral: ["dancer"] }, wreck: { crate: ["barrel", "crate"], limbo: ["spar"], coral: ["barrel"] }, pigs: { crate: ["pig", "coconut"], limbo: ["bamboo"], coral: ["shells"] } };
+  function knock(n, vol = 1) { if (!playSample("hit_" + n, vol, .95 + R() * .1)) sfx("thud"); }
   const SAMPLE_FOR = { splash: ["fx_splash", .9], breach: ["fx_breach", .7], flap: ["fx_owl_flap", .8], screech: ["fx_owl_screech", .7], growl: ["fx_shark", .9], skid: ["fx_car", .8], crack: ["fx_mast", .9],
                        squeal: ["fx_pig", .8], ooh: ["fx_ooh", .7], hop: ["fx_whoosh", .5] };
   function loadSamples() {
@@ -407,7 +415,7 @@ window.__boot = function () {
   }
   function sfx(kind, opt) {
     if (muted || !ac) return;
-    const sm = SAMPLE_FOR[kind]; if (sm && playSample(sm[0], sm[1] * (kind === "flap" ? Math.min(1, opt || 1) : 1), .94 + R() * .12)) return;
+    if (kind.startsWith("hit_")) return knock(kind.slice(4), .85); const sm = SAMPLE_FOR[kind]; if (sm && playSample(sm[0], sm[1] * (kind === "flap" ? Math.min(1, opt || 1) : 1), .94 + R() * .12)) return;
     try {
       const t0 = ac.currentTime, g = ac.createGain(); g.connect(master);
       const noise = (f0, f1, type, peak, a, d) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noiseBuf; f.type = type;
@@ -1149,7 +1157,7 @@ window.__boot = function () {
       const E = q("e", A, m.elbows[i].quaternion); turn(B[s + "ForeArm"], E); turn(B[s + "Hand"], E);
       const L = q("l", H, m.legs[i].quaternion); turn(B[s + "UpLeg"], L); const N = q("k", L, m.knees[i].quaternion); turn(B[s + "Leg"], N); turn(B[s + "Foot"], q("f", N, m.feet[i].quaternion)); });
     const h = m.hips.position; B.Hips.position.copy(sv.set(-h.x / o.K, (h.y - 1.9) / o.K, -h.z / o.K).add(B.Hips.userData.p0).applyMatrix4(o.hipInv));
-    if (m.move && MOVES && (mode === "run" || mode === "dying" || mode === "still")) wear(m, m.move.dt);
+    if (m.move && MOVES && (mode === "menu" || mode === "run" || mode === "dying" || mode === "still")) wear(m, m.move.dt);
   }
   /* ---------- motion capture: models/moves.bin holds recorded human movement (run cycles, a running jump, a landing roll, a trip, a glance back, getting up).
      Each frame stores how far every bone has turned from a T-pose, so any of the characters can wear it. Hand-made poses (slide, vine, knockouts) still
@@ -1201,7 +1209,7 @@ window.__boot = function () {
   function wear(m, dt) {   // put this frame's movement on the character, then stand it on the ground
     const o = m.skin, mv = m.move, F = o.fit; if (!F) return;
     const H = o.B.Hips, st = m.last || (m.last = { q: new Float32Array(88), off: Float32Array.from({ length: 88 }, (x, i) => i % 4 === 3 ? 1 : 0), hp: new T.Vector3(), ho: new T.Vector3(), key: null });
-    const key = mv.key, cut = key !== st.key, first = st.key === null, fade = mode === "still" ? 0 : Math.exp(-dt / mv.tau), P0 = mv.pose; st.key = key;
+    const key = mv.key, cut = key !== st.key, first = st.key === null, fade = mode === "still" || !mv.tau ? 0 : Math.exp(-dt / mv.tau), P0 = mv.pose; st.key = key;
     if (P0) fv.set(P0.p[0], P0.p[1], P0.p[2]).multiplyScalar(H.userData.p0.y); else fv.set(-m.hips.position.x / o.K, (m.hips.position.y - 1.9) / o.K, -m.hips.position.z / o.K).add(H.userData.p0);
     if (cut) st.ho.copy(first ? fv : st.hp).sub(fv); st.ho.multiplyScalar(fade); fv.add(st.ho); st.hp.copy(fv); H.position.copy(fv.applyMatrix4(o.hipInv));
     for (let n = 0; n < F.length; n++) { const f = F[n]; if (!f) continue; const b = f.b, u = b.userData, i = n * 4;
@@ -1211,7 +1219,7 @@ window.__boot = function () {
       fq.copy(u.t).multiply(sq1.copy(f.a).invert()).toArray(st.q, i);
       b.quaternion.copy(sq2.copy(b.parent.userData.t || skinPQ).invert().multiply(u.t)); }
     if (mv.stand == null) return;
-    P.updateMatrixWorld(true); const low = lowest(o); if (mode === "dying" ? low < mv.stand : true) m.g.position.y += mv.stand - low;
+    if (mode === "menu") slots[m.key].updateMatrixWorld(true); else P.updateMatrixWorld(true); const low = lowest(o); if (mode === "dying" ? low < mv.stand : true) m.g.position.y += mv.stand - low;
   }
   function loadScript(u) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   function swapModel(k, m) { const old = models[k]; old.g.parent && old.g.parent.remove(old.g); models[k] = m; slots[k].add(m.g); if (k === pick) model = m; }
@@ -1266,7 +1274,9 @@ window.__boot = function () {
     stopTrying(); pick = CH[k] ? k : "shark"; try { localStorage.setItem("bbChar", pick); } catch (e) {}
     model = models[pick]; selT = 0; clearTimeout(nameT); $("cname").textContent = INFO[pick][0]; $("cname").style.fontSize = ""; renderOutfits();
   }
-  const cycle = d => choose(ORDER[(ORDER.indexOf(pick) + d + 3) % 3]);
+  let turnK = "", turnT = 0, turnAt = 6;   // looking round on the home screen: when you switch character, and now and then
+  const lookRound = d => { turnK = d > 0 ? "turnr" : "turnl"; turnT = 0; turnAt = menuT + 7 + R() * 5; };
+  const cycle = d => { choose(ORDER[(ORDER.indexOf(pick) + d + 3) % 3]); lookRound(d); };
   $("cprev").addEventListener("click", () => cycle(-1)); $("cnext").addEventListener("click", () => cycle(1));
 
   /* ================= the owl chaser ================= */
@@ -1300,7 +1310,7 @@ window.__boot = function () {
     ell(.62, GR, 0, 0, 0, head, 1.1, .94, .94);
     const eyeM = new T.MeshBasicMaterial({ color: 0xffa424 }), glowTex = blobTex.clone();
     const glowC = document.createElement("canvas"); glowC.width = glowC.height = 64; { const x = glowC.getContext("2d"), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
-      gr.addColorStop(0, "rgba(255,190,80,1)"); gr.addColorStop(.35, "rgba(255,120,30,.45)"); gr.addColorStop(1, "rgba(255,80,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+      gr.addColorStop(0, "rgba(255,92,56,1)"); gr.addColorStop(.35, "rgba(255,23,10,.6)"); gr.addColorStop(1, "rgba(230,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
     const glowM = new T.SpriteMaterial({ map: new T.CanvasTexture(glowC), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: .85 });
     for (const s of [-1, 1]) {
       ell(.31, GRL, s * .24, 0, -.42, head, 1, 1.08, .4);                                        // facial disc
@@ -2324,7 +2334,8 @@ window.__boot = function () {
     return key;
   }
   function* warmObs(theme) { for (const type in OBST[theme]) for (let i = 0; i < OBST[theme][type].length; i++) { obsTpl(theme, type, i); yield; } }   // built ahead of time, while the next stretch of road is
-  function takeObs(type) { const key = obsTpl(leg.theme, type, (R() * OBST[leg.theme][type].length) | 0), m = obsPool[key].pop() || TPL[key].clone(); m.userData = { key, box: TPL[key].userData.box }; return m; }
+  function takeObs(type) { const key = obsTpl(leg.theme, type, (R() * OBST[leg.theme][type].length) | 0), m = obsPool[key].pop() || TPL[key].clone(); m.rotation.copy(TPL[key].rotation); m.userData = { key, box: TPL[key].userData.box }; return m; }
+  const knockOf = o => { const [th, ty, i] = o.m.userData.key.split("-"); return KNOCK[th][ty][i]; };
   function obstacleProps() { obsVer++; }   // sculpted versions have arrived: build fresh ones from now on
   const dropObs = o => { scene.remove(o.m); if (o.m.userData.key.endsWith("-v" + obsVer)) obsPool[o.m.userData.key].push(o.m); };
 
@@ -2431,7 +2442,7 @@ window.__boot = function () {
     legs.forEach(l => killObj(l.g)); legs = []; if (S && S.nextLeg) killObj(S.nextLeg.g);
     endLesson(); obs.forEach(dropObs); obs = []; clearCoins(); coinIM.count = 0; coinHud.classList.add("hidden"); if (S && S.q && S.q.obj) scene.remove(S.q.obj); clearFx();
     S = { dist: 0, v: 14, lane: 0, target: 0, h: 0, vy: 0, slide: 0, t: 0, lean: 0, gap: .6, inv: 0, slow: 0, shake: 0, pending: 0, waterZ: 0, sink: 0,
-          legT: 0, lv: 0, ph: 0, zoneT: 0, nextLeg: null, nextTheme: "beach", ts: 1, q: null, qAt: 70 + R() * 40, swing: 0, hang: null, hangA: 0, tq: null, legJob: null, bonus: 0, combo: 0, nmLast: -9, nmTotal: 0, landT: 9, takeT: 9, fovKick: 0, mapDist: {}, qWins: 0, vy0: 10, jumpAt: -9, dive: false, rolling: false, landV: 0, up: 0, look: null, lookAt: 8, laneT: -9, slideT: -9, nmSlow: 0, owl: { st: "chase", t: 0, next: 11 + R() * 5 }, boss: null, bossAt: 2000, cyc: .05, coins: 0, coinT: -9, coinRun: 0, coinLane: 0 };
+          legT: 0, lv: 0, ph: 0, zoneT: 0, nextLeg: null, nextTheme: "beach", ts: 1, q: null, qAt: 70 + R() * 40, swing: 0, hang: null, hangA: 0, tq: null, legJob: null, bonus: 0, combo: 0, nmLast: -9, nmTotal: 0, landT: 9, takeT: 9, fovKick: 0, mapDist: {}, qWins: 0, vy0: 10, jumpAt: -9, dive: false, rolling: false, landV: 0, up: 0, look: null, lookAt: 8, fall: null, want: null, ramp: 0, laneT: -9, slideT: -9, nmSlow: 0, owl: { st: "chase", t: 0, next: 11 + R() * 5 }, boss: null, bossAt: 2000, cyc: .05, coins: 0, coinT: -9, coinRun: 0, coinLane: 0 };
     dcam = null; if (typeof tgtRing !== "undefined") tgtRing.visible = false;
     const qTheme = new URLSearchParams(location.search).get("theme");
     leg = makeLeg(tutorial ? 250 : 130, 14, qTheme in THEMES ? qTheme : previewTheme && mode === "menu" ? previewTheme : THEMES[mapSel] && mapOpen(mapSel) ? mapSel : pickOf(openThemes())); scene.add(leg.g); legs.push(leg); if (!tutorial) populate(-40, jzNow() + 24); seedSharks(); camYaw = 0; pYaw = 0;
@@ -2525,9 +2536,51 @@ window.__boot = function () {
     nmEl.style.fontSize = Math.min(1 + (S.combo - 1) * .12, 1.6) + "em";
     nmEl.classList.remove("hidden", "go"); void nmEl.offsetWidth; nmEl.classList.add("go"); sfx("whoosh"); sfx("nm", S.combo); buzz(S.combo > 2 ? [10, 30, 10] : 10);
   }
-  function stumble() {
-    S.inv = 1.4; S.gap -= .4 + Math.min(.15, S.dist * .00005); S.slow = 1.0; S.shake = .45; hoot(); sfx("thud"); buzz(45);
-    if (S.gap <= 0) die("owl"); else if (S.gap < .4) creepSfx();
+  // running into something: you go over low things and bounce off tall ones, and land on the ground. Nothing passes through you
+  // each fall: recorded clip that carries you over (its phase when you catch your feet, clear the top, land, and how long you lie there), then the one that gets you up (from, to, seconds)
+  const FALLS = { flip: ["stumble", .1, .235, .3, .22, "kipup", .3, .85, .8], face: ["trip2", .33, .47, .62, .24, "standup", .3, .95, .8], back: ["", 0, 0, 0, .72, "kipup", .28, .85, .8] };
+  function stumble(o) {
+    const free = S.inv > 0, low = !o || o.type === "crate"; S.shake = .45; if (o) knock(knockOf(o)); else sfx("thud"); buzz(45);
+    if (!free) {
+      S.gap -= .4 + Math.min(.15, S.dist * .00005); hoot();
+      if (S.gap <= 0) return die("owl");
+      if (S.gap < .4) { creepSfx(); owlSay("The Chickcharney is right behind you!", 2); }
+    }
+    if (!(model.skin && MOVES)) { S.inv = 1.4; S.slow = 1; if (o) fling(o); return; }   // the built-in characters have no recorded falls
+    S.fall = { k: !low ? "back" : !o ? "face" : pickOf(["flip", "face"]), t: 0, o, over: low ? 0 : 1, top: o && low ? o.box.top : 0, h: S.h, down: 0 };
+    if (o) { const deep = o.m.position.z + o.box.z + .35;
+      if (deep > .8 && low) { S.fall.o = null; fling(o, Math.sign(o.m.position.x - S.lane * LW)); }   // you came at it from the side: it is kicked away and you go down where it stood
+      else if (deep > 0) roll(-Math.min(deep, .8)); }                                                 // at speed a frame can end inside it: back to the point of contact
+    S.h = S.vy = S.slide = 0; S.dive = S.rolling = false; S.look = null; S.want = null; S.jumpAt = -9; S.target = Math.round(S.lane);
+    if (o) { pow(low ? "OOF!" : "BONK!"); if (!low) fling(o); }
+  }
+  function roll(d) { legs.forEach(l => { l.g.position.z += d; }); obs.forEach(o => { o.m.position.z += d; }); coins.forEach(c => { c.z += d; }); S.waterZ += d; }
+  function fling(o, way) {   // knocked off the road, tumbling
+    const x = o.m.position.x, side = way || (Math.abs(x) > .5 ? Math.sign(x) : R() < .5 ? -1 : 1); o.hit = true; o.fly = [side * rnd(7, 9), rnd(6, 8), -5]; o.turn = [rnd(-7, -4), rnd(-3, 3), -side * rnd(4, 7)]; dust(x, o.m.position.z, 6);
+  }
+  function flyObs(dt) {
+    for (const o of obs) if (o.fly) { const f = o.fly, t = o.turn, p = o.m.position, q = o.m.rotation; f[1] -= 22 * dt; p.x += f[0] * dt; p.y += f[1] * dt; p.z += f[2] * dt; q.x += t[0] * dt; q.y += t[1] * dt; q.z += t[2] * dt; if (p.y < -3) p.z = 7; }   // out of sight below the road: swept up
+  }
+  function falling(dt) {   // how fast the road moves while you are down
+    const f = S.fall, F = FALLS[f.k]; f.t += dt; let v = 0;
+    if (f.over < 1) {   // going over the top; a short catch first, so you feel the hit
+      f.over = f.o ? Math.max(f.over, Math.min(1, (f.o.m.position.z + f.o.box.z + .3) / (2 * f.o.box.z + .9))) : Math.min(1, f.over + dt * 4); if (f.t > .9) f.over = 1; return f.t < .09 ? 1.5 : 7.5; }
+    const was = f.down, land = f.k === "back" ? .36 : .12; f.down += dt;
+    if (f.k === "back") { if (f.down < .38) v = -7 * (1 - f.down / .38); } else v = 6.5 * Math.max(0, 1 - f.down / .4);
+    v += S.v * .5 * smooth(F[4] + F[8] * .55, F[4] + F[8], f.down);
+    if (was < land && f.down >= land) { S.shake = .25; knock("body", .8); dust(S.lane * LW, f.k === "back" ? .8 : -.4, 9); }
+    if (f.down >= F[4] + F[8]) { S.fall = null; S.inv = 1; S.ramp = .5; const w = S.want; S.want = null; if (w) w(); }
+    return v;
+  }
+  function downPose(m, mv) {   // the pose for each part of a fall
+    const f = S.fall, F = FALLS[f.k], Hw = 1.9 * m.sc; mv.pose = null; mv.tau = .05; m.g.rotation.x = 0; m.g.position.set(0, 0, 0);
+    if (f.over < 1) { mv.key = f.k; mv.pose = mocap(pzA, F[0], F[1] + (F[2] - F[1]) * f.over); mv.stand = Math.max(f.h * (1 - Math.min(1, f.t / .2)), (f.top + .06) * smooth(0, .1, f.t)); }
+    else if (f.down >= F[4]) { mv.key = "up"; mv.tau = .09; mv.pose = mocap(pzA, F[5], F[6] + (F[7] - F[6]) * (f.down - F[4]) / F[8]); mv.stand = Math.max(0, mv.pose.p[3]) * Hw; }
+    else if (f.k !== "back") { mv.key = f.k; mv.pose = mocap(pzA, F[0], F[2] + (F[3] - F[2]) * f.down / F[4]); mv.stand = f.top * Math.max(0, 1 - f.down / .13); }
+    else {   // folded round the hit, then thrown flat
+      const k = Math.min(1, f.down / .36); mv.key = "thrown"; resetJoints(m); m.hips.rotation.x = 1.5 * smooth(0, .9, k); m.torso.rotation.x = -.5 * (1 - k); m.head.rotation.x = -.35 * (1 - k) - .1;
+      for (const i of [0, 1]) { const sd = i ? 1 : -1; m.arms[i].rotation.set(1.7 - k * 1.3, 0, sd * (.35 + k * .9)); m.elbows[i].rotation.x = .5; m.legs[i].rotation.set(1.2 * (1 - k) + .15 + i * .25, 0, sd * .2); m.knees[i].rotation.x = -.4 - i * .4; }
+      mv.stand = Math.max(f.h * (1 - k), Math.sin(k * Math.PI) * .75) - (m.key === "shark" ? .62 * k * k : 0); }   // his tail presses into the ground
   }
 
   /* ---------- quick-time events: one threat per stretch, in slow motion, answered with one move ---------- */
@@ -2555,7 +2608,7 @@ window.__boot = function () {
   };
   const qEl = $("qte"), qRun = $("qrun"), qIcon = $("qicon"), qLabel = $("qtelabel"), qKey = $("qtekey"), powEl = $("pow");
   // comic burst: a jagged star with alternating radii, recoloured per impact word
-  const BURST = { "CHOMP!": "#ff3b3b", "PINCH!": "#ff7a3d", "BAM!": "#ffe14d", "BONK!": "#29b6f6", "WHACK!": "#c77dff", "OINK!": "#ff8fab", "BOSS!": "#ff3b3b", "GO!": "#5ec27a", "SPLASH!": "#29b6f6", "SPLOOSH!": "#5ec27a", "GOTCHA!": "#ff3b3b" };
+  const BURST = { "CHOMP!": "#ff3b3b", "PINCH!": "#ff7a3d", "BAM!": "#ffe14d", "BONK!": "#29b6f6", "OOF!": "#ffe14d", "WHACK!": "#c77dff", "OINK!": "#ff8fab", "BOSS!": "#ff3b3b", "GO!": "#5ec27a", "SPLASH!": "#29b6f6", "SPLOOSH!": "#5ec27a", "GOTCHA!": "#ff3b3b" };
   const linesEl = $("lines"), powTxt = $("powtxt"), reduceMo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function burstPts(n, r1, r2) { const p = []; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * 6.283 - PI2, r = (i % 2 ? r2 : r1) * (.88 + R() * .24); p.push((Math.cos(a) * r * 1.35).toFixed(1) + "," + (Math.sin(a) * r).toFixed(1)); } return p.join(" "); }
   function pow(word) {
@@ -2709,7 +2762,7 @@ window.__boot = function () {
     dcam = { shark: [-sd * 4.2, 2.6, 5.2, sd * 1.2, 1, -1], crab: [2.6, 1.3, 2.9, .2, .6, -.4], car: [5.8, 2.6, 3.4, 0, 1, .5], pig: [sd * .6, 2.5, 6.6, -sd * .9, .9, 0],
              banner: [3.4, 2.4, 4.2, 0, 1.2, -.8], mast: [3.6, 2.2, 3.6, 0, .8, -1] }[kind] || null;
     if (kind === "owl") { S.gap = 0; hoot(); creepSfx(); pow(POW.owl); }
-    else if (kind === "wall") { S.shake = .5; sfx("thud"); }
+    else if (kind === "wall") { S.shake = .5; sfx("thud"); knock("plank", .8); }
     else if (kind === "sea" || kind === "vine") {}
     else if (kind === "car") sfx("skid");
   }
@@ -2770,7 +2823,7 @@ window.__boot = function () {
     } else if (dieKind === "car") {
       const o = q.obj;
       if (t < .14) { o.position.lerp(tv.set(dieSpot.x, 0, dieSpot.z - 2.35), Math.min(1, dt * 16)); o.rotation.y += (Math.PI - o.rotation.y) * Math.min(1, dt * 16); }
-      else if (t < .45) { hit("BAM!", "thud"); }                                                          // freeze-frame on impact
+      else if (t < .45) { hit("BAM!", "thud", "hit_barrier"); }                                                          // freeze-frame on impact
       else { const k = Math.min(t - .45, 1.0); if (!S.honk) { S.honk = true; sfx("honk"); }
         spin(dieSpot.x + k * .5, .95 - .8 * k + 6.4 * k * (1 - k), dieSpot.z + k * 2.9, k * 7.85, "x"); P.rotation.z = Math.sin(k * Math.PI) * .35; if (t <= 1.45) flail(1 - k * .5);
         if (t > 1.45) { limp(); P.rotation.z = 0; if (!S.stars) { S.stars = true; sfx("thud"); dizzy(m.head, .7); S.shake = .3; } } }
@@ -2780,13 +2833,13 @@ window.__boot = function () {
       else { limp(); P.rotation.y = 0; P.rotation.x = Math.min(1.5, P.rotation.x + dt * (1.5 + (t - 1) * 14)); P.position.y += (.14 - P.position.y) * Math.min(1, dt * 6); if (!S.stars) { S.stars = true; dizzy(m.head, .7); splash(P.position.x, .1, P.position.z, 0xff3d6e, 18); } }
     } else if (dieKind === "mast") {
       if (t < .2) legs.forEach(l => { l.g.position.z += S.v * dt * .6; }), q.obj.position.z += S.v * dt * .6;
-      else hit("BONK!", "thud", "crack");
+      else hit("BONK!", "hit_spar", "crack");
       if (t > .15) { limp(); P.rotation.x = Math.min(1.45, P.rotation.x + dt * 6); P.position.z = dieSpot.z - Math.min(1, t) * 1.4; P.position.y = Math.max(0, Math.sin(Math.min(1, t * 2) * Math.PI) * .5); }
       if (t > .7 && !S.stars) { S.stars = true; dizzy(m.head, .7); }
     } else if (dieKind === "pig") {
       const o = q.obj, u = o.userData;
       if (t < .15) o.position.x += (dieSpot.x + q.side * .9 - o.position.x) * Math.min(1, dt * 14);
-      else { hit("OINK!", "thud", "squeal"); const k = Math.min(t - .15, 1.1);
+      else { hit("OINK!", "thud", "hit_pig"); const k = Math.min(t - .15, 1.1);
         const e = k / 1.1; if (e < 1) { spin(dieSpot.x - q.side * e * 2.6, .95 - .75 * e + 6 * e * (1 - e), dieSpot.z, q.side * e * 7.85, "z"); flail(1 - e * .5); } else limp();
         o.position.x -= q.side * 3 * dt * Math.max(0, 1 - k); u.p.position.y = Math.abs(Math.sin(t * 16)) * .2;
         if (k >= 1.1 && !S.stars) { S.stars = true; splash(P.position.x, .05, P.position.z, 0xfff4dc, 14); dizzy(m.head, .7); } }
@@ -2796,10 +2849,10 @@ window.__boot = function () {
   }
 
   function update(dt, now) {
-    S.t += dt; S.slow = Math.max(0, S.slow - dt); S.inv = Math.max(0, S.inv - dt); S.shake = Math.max(0, S.shake - dt);
-    S.v = Math.min(14 + S.dist * .005, 36); if (S.up > 0) S.up = Math.max(0, S.up - dt); const sp = S.v * (S.slow > 0 ? .6 : 1) * (S.up > 0 ? smooth(.45, 1, 1 - S.up / UPN) : 1); S.dist += sp * dt;   // faster the further you get
+    S.t += dt; S.slow = Math.max(0, S.slow - dt); S.inv = Math.max(0, S.inv - dt); S.shake = Math.max(0, S.shake - dt); S.ramp = Math.max(0, S.ramp - dt);
+    S.v = Math.min(14 + S.dist * .005, 36); if (S.up > 0) S.up = Math.max(0, S.up - dt); const sp = S.fall ? falling(dt) : S.v * (S.slow > 0 ? .6 : 1) * (S.up > 0 ? smooth(.45, 1, 1 - S.up / UPN) : 1) * (1 - S.ramp * .9); S.dist += Math.max(0, sp * dt);   // faster the further you get
     if (S.owl.st !== "stalk") S.gap = Math.min(.9, S.gap + dt * Math.max(.014, .035 - S.dist * .000012));                               // and the owl recovers less ground
-    if (S.tut) tutTick(dt); else owlBrain(dt);
+    if (S.tut) tutTick(dt); else owlBrain(dt); if (mode !== "run") return;
     if (S.swing > 0 && S.hang != null) { S.h = S.hang; S.vy = 0; S.dive = false; }   // hanging from the vine
     // body physics in steps of 1/120 s, so jumps and lane changes are identical at 30, 60 or 120 frames a second
     for (let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; n--;) {
@@ -2807,9 +2860,9 @@ window.__boot = function () {
       if (S.swing > 0 && S.hang != null || (S.h === 0 && S.vy <= 0)) continue;
       S.h += S.vy * h - 14 * h * h; S.vy -= 28 * h; if (S.h <= 0) { const v = S.vy; S.h = 0; S.vy = 0; landed(v); }
     }
-    S.landT += dt; S.takeT += dt; S.mapDist[leg.theme] = (S.mapDist[leg.theme] || 0) + sp * dt;
+    S.landT += dt; S.takeT += dt; S.mapDist[leg.theme] = (S.mapDist[leg.theme] || 0) + Math.max(0, sp * dt);
     if (S.slide > 0) S.slide -= dt;
-    legs.forEach(l => { l.g.position.z += sp * dt; });
+    flyObs(dt); legs.forEach(l => { l.g.position.z += sp * dt; });
     obs.forEach(o => { o.m.position.z += sp * dt; }); S.waterZ += sp * dt;
     sharks.forEach(g => { g.position.z += (sp - Math.min(g.userData.sp, sp * .8)) * dt;
       if (g.position.z > 18) { g.position.z -= 140; g.position.x = Math.sign(g.position.x) * (9 + R() * 7); }
@@ -2821,7 +2874,7 @@ window.__boot = function () {
     if (S.legJob) { const t0 = performance.now(); let r; do { r = S.legJob.next(); } while (!r.done && performance.now() - t0 < 2.5); if (r.done) { S.nextLeg = r.value; S.legJob = null; } }
     S.zoneT = Math.max(0, S.zoneT - dt); const zo = Math.round(Math.min(1, S.zoneT) * 20) / 20; if (zo !== zoneOp) { zoneOp = zo; zone.style.opacity = zo; }
     const jz = jzNow();
-    if (!S.q && !S.boss && S.dist > S.qAt && jz < -48) startQte();
+    if (!S.q && !S.boss && !S.fall && S.dist > S.qAt && jz < -48) startQte();
     if (!S.boss && !S.q && !S.tq && S.dist > S.bossAt && jz < -70) startBoss();
     updateQte(dt, sp); if (mode !== "run") return;
     if (S.pending && jz >= -.4) { doTurn(S.pending); }
@@ -2835,8 +2888,8 @@ window.__boot = function () {
       if (Math.min(l.g.position.z, e) > 100 || (l !== legs[legs.length - 2] && S.t - S.legT > 1.5)) { killObj(l.g); legs.splice(i, 1); } }
     for (const o of obs) { const z = o.m.position.z;
       if (!o.hit && z > -2 && blocked(o, z - sp * dt, z)) {
-        o.hit = true; if (S.inv <= 0) { stumble(); if (mode !== "run") return; } }
-      if (!o.hit && !o.nm && z > .75) { o.nm = true; const dl = Math.abs(S.lane - o.lane);
+        o.hit = true; if (S.fall) fling(o); else stumble(o); if (mode !== "run") return; }   // already down: it is knocked aside
+      if (!o.hit && !o.nm && !S.fall && z > .75) { o.nm = true; const dl = Math.abs(S.lane - o.lane);
         if ((dl > .6 && dl < 1.2 && S.t - S.laneT < .45) || (dl < .6 && ((o.type === "crate" && S.h < o.box.top + .35) || (o.type === "limbo" && S.t - S.slideT < .35)))) nearMiss(); } }
     let w = 0; for (const o of obs) { if (o.m.position.z > 6) dropObs(o); else obs[w++] = o; } obs.length = w;   // compact in place, no new array per frame
   }
@@ -2903,6 +2956,7 @@ window.__boot = function () {
   const UPN = 1.05;   // seconds to get back on your feet after a knockout
   function chooseMove(m, dt, sl, air, fast) {
     const mv = m.move || (m.move = {}), was = mv.key, Hw = 1.9 * m.sc; mv.dt = dt; mv.pose = null; mv.stand = 0; mv.tau = .07;
+    if (S.fall) return downPose(m, mv);
     if (S.up > 0) { mv.key = "up"; mv.pose = mocap(pzA, "standup", Math.min(1, .1 + (1 - S.up / UPN) * .9)); mv.stand = 0; mv.tau = .08; return; }
     if (S.swing > 0) { mv.key = "swing"; mv.stand = null; mv.tau = .09; return; }
     if (sl) { if (S.rolling) { mv.key = "roll"; mv.pose = mocap(pzA, "roll", Math.pow(1 - S.slide / .72, .85)); m.g.rotation.x = 0; m.g.position.z = 0; } else mv.key = "slide"; mv.tau = .05; return; }
@@ -2952,7 +3006,7 @@ window.__boot = function () {
     }
     blink(m, dt);
     if (m.hair) m.hair.rotation.x = -(Math.sin(S.ph * 2) * .06 + .35 + fast * .2) - S.vy * .02;
-    const sp2 = Math.floor(S.ph / Math.PI + (m.skin && MOVES ? .33 : .5)); if (sp2 !== S.stepPh) { S.stepPh = sp2; if (run && !air && !sl && S.swing <= 0) { step(leg.theme); if (SURF[leg.theme] === "sand" && !lite()) dust(S.lane * LW, .2, 1); } }   // a footstep on each foot plant
+    const sp2 = Math.floor(S.ph / Math.PI + (m.skin && MOVES ? .33 : .5)); if (sp2 !== S.stepPh) { S.stepPh = sp2; if (run && !air && !sl && !S.fall && S.swing <= 0) { step(leg.theme); if (SURF[leg.theme] === "sand" && !lite()) dust(S.lane * LW, .2, 1); } }   // a footstep on each foot plant
     m.g.rotation.x = sl ? 1.15 : 0; m.g.position.y = sl ? .3 - 1.9 * m.sc * .41 : 0; m.g.position.z = sl ? -1.1 * m.sc : 0;   // hips drop to the ground
     if (m.skin && MOVES) chooseMove(m, dt, sl, air, fast); else if (sl) m.g.position.y += .36;
     blendOut(bl, S.swing > 0 ? "swing" : sl ? "slide" : air ? "air" : trip > 0 ? "trip" : "run", dt, m.skin && MOVES ? 1e-4 : S.swing > 0 ? .09 : sl ? .055 : air ? .065 : .07);
@@ -2960,14 +3014,14 @@ window.__boot = function () {
       m.g.scale.set(m.sc * (1 + q * .8), m.sc * (1 - q), m.sc * (1 + q * .8)); }
     if (sl && Math.floor(S.t * 12) !== Math.floor((S.t - dt) * 12)) dust(S.lane * LW, .3, 1);
     P.position.set(S.lane * LW, S.h - S.sink, 0); P.rotation.z = -S.lean * .25;
-    P.visible = !(S.inv > 0) || Math.floor(S.t * 20) % 2 === 0;
+    P.visible = true;
     pYaw += (0 - pYaw) * (1 - Math.exp(-11 * dt)); P.rotation.y = pYaw - S.lv * .035;   // turn into the lane change
   }
   /* ---------- owl AI: a small state machine. It chases, and every so often picks a move based on how bold it is ---------- */
   const tgtRing = new T.Mesh(new T.RingGeometry(.55, .85, 32), new T.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: .8, depthWrite: false }));
   tgtRing.rotation.x = -PI2; tgtRing.visible = false; scene.add(tgtRing);
   const bold = () => Math.min(1, S.dist / 3000);
-  function owlSay(text) { if (S.tut) return; hint.textContent = text; hint.classList.remove("hidden"); clearTimeout(owlSay.t); owlSay.t = setTimeout(() => hint.classList.add("hidden"), 1300); }
+  function owlSay(text, secs = 1.4) { if (S.tut) return; hint.textContent = text; hint.classList.remove("hidden"); clearTimeout(owlSay.t); owlSay.t = setTimeout(() => hint.classList.add("hidden"), secs * 1000); }
   function owlBrain(dt) {
     const o = S.owl; o.t += dt;
     if (S.boss) return updateBoss(dt);
@@ -2977,7 +3031,7 @@ window.__boot = function () {
     o.st = act; o.t = 0; o.lane = Math.round(S.target);
     if (act === "swoop") { S.gap = Math.max(.1, S.gap - .15); creepSfx(); hoot(); buzz(20); }
     else if (act === "feint") { hoot(); }
-    else if (act === "dive") { creepSfx(); sfx("screech"); owlSay("Dodge the dive!"); buzz([15, 40, 15]); }
+    else if (act === "dive") { creepSfx(); sfx("screech"); owlSay("The Chickcharney is diving. Move!"); buzz([15, 40, 15]); }
   }
   function endOwlMove() { const o = S.owl, b = bold(); o.st = "chase"; o.t = 0; o.next = S.t + Math.max(6, 16 - b * 8) + R() * 5; tgtRing.visible = false; }
   // the dive: a red target appears on your lane, the owl climbs ahead, then plunges; be elsewhere when it lands
@@ -3027,7 +3081,7 @@ window.__boot = function () {
         owl.position.set(lx, a * 2.2, z - a * (z - 1.2)); owl.rotation.y = 0; flap(1.2); if (k >= 1) endOwlMove(); }
       else if (o.st === "stalk") {   // drops out of sight and goes quiet... then strikes from above
         if (t < 3.5) { owl.position.z += (16 - owl.position.z) * Math.min(1, dt * 2); owl.position.y = 0; }
-        else { o.st = "dive"; o.t = 0; o.lane = Math.round(S.target); creepSfx(); sfx("screech"); owlSay("Dodge the dive!"); buzz([15, 40, 15]); }
+        else { o.st = "dive"; o.t = 0; o.lane = Math.round(S.target); creepSfx(); sfx("screech"); owlSay("The Chickcharney is diving. Move!"); buzz([15, 40, 15]); }
       }
       else if (o.st === "dive") { const tele = Math.max(.8, 1.3 - bold() * .4);
         if (t < tele) { const k = t / tele; ring(o.lane, -1.5, k); owl.position.set(o.lane * LW, 5 * ss(k * 1.8), z + (-6 - z) * ss(k * 1.25)); owl.rotation.y = Math.PI; flap(); }
@@ -3145,6 +3199,8 @@ window.__boot = function () {
     else if (mode === "menu") { S.t += rdt; S.waterZ += 3 * rdt; menuT += rdt; selT += rdt; ORDER.forEach(k => { if (!slots[k].visible) return; stance(models[k], menuT, k === pick); blink(models[k], rdt); });
       { const m = models[pick], k = selT, q = reduceMo ? 0 : Math.exp(-k * 4.5) * Math.sin(k * 17) * .14;   // clay squash and stretch when picked
         m.g.scale.set(m.sc * (1 + q * .6), m.sc * (1 - q), m.sc * (1 + q * .6)); m.g.position.y = reduceMo ? 0 : Math.max(0, Math.sin(Math.min(1, k * 2.6) * Math.PI)) * .35;
+        turnT += rdt; if (turnT > 1.17) turnK = ""; if (menuT > turnAt && !reduceMo) lookRound(R() < .5 ? -1 : 1);
+        if (MOVES) ORDER.forEach(o => { const x = models[o]; if (!x.skin) return; const on = x === m && turnK, mv = x.move || (x.move = {}); mv.dt = rdt; mv.tau = .16; mv.key = on ? "turn" : "stance"; mv.pose = on ? mocap(pzA, turnK, turnT / 1.17) : null; mv.stand = on ? slots[o].getWorldPosition(fv).y + m.g.position.y : null; });
         ORDER.forEach(o => { if (o !== pick) { models[o].g.scale.setScalar(models[o].sc); models[o].g.position.y = 0; } }); }
       ORDER.forEach(k => { const s = slots[k], rel = (ORDER.indexOf(k) - ORDER.indexOf(pick) + 3) % 3, e = 1 - Math.exp(-9 * rdt), to = [0, -4.6, 4.6][rel];   // only the chosen one is on the beach; the others wait out of view
         if (Math.abs(to - s.position.x) > 6) s.position.x = to; s.position.x += (to - s.position.x) * e; s.position.z = 0; s.rotation.y = -s.position.x * .22; s.visible = Math.abs(s.position.x) < 4; }); }
@@ -3275,9 +3331,9 @@ window.__boot = function () {
     } else if (tu.step <= 3) {
       const [type, word, dir] = LESSON[tu.step], o = tu.o, z = o.m.position.z; lay(word, dir, o.lane * LW, z + 4.6);
       if (type === "crate" ? S.h > 0 : type === "limbo" ? S.slide > 0 : Math.round(S.target) !== o.lane) { if (z > -12) tu.done = true; } else if (type === "coral") tu.done = false;
-      const wait = !tu.done && z > -7.5 && z < 0; S.ts = wait ? .14 : 1;
-      if (z > -20 && z < 0 && !tu.done) dir === "both" ? cue(...(o.lane < 1 ? o.lane > -1 ? ["left", "right"] : ["right"] : ["left"])) : cue(dir); else cue();
-      if (z > 1.2 || o.hit) { S.ts = 1; if (o.hit) { if (z > 1.2) tutObs(type); } else if (tu.step < 3) { tu.step++; tutObs(LESSON[tu.step][0]); } else { tu.step = 4; tu.t = 0; } }
+      const wait = !tu.done && !o.hit && z > -7.5 && z < 0; S.ts = wait ? .14 : 1;
+      if (z > -20 && z < 0 && !tu.done && !o.hit) dir === "both" ? cue(...(o.lane < 1 ? o.lane > -1 ? ["left", "right"] : ["right"] : ["left"])) : cue(dir); else cue();
+      if (z > 1.2 || o.hit) { S.ts = 1; if (o.hit) { if (!S.fall) tutObs(type); } else if (tu.step < 3) { tu.step++; tutObs(LESSON[tu.step][0]); } else { tu.step = 4; tu.t = 0; } }
     } else {
       cue(); if (tu.mark) { tu.mark.position.z += S.v * dt; } owlHint(TOUCH ? "At a corner, swipe the way you want to go" : "At a corner, press the way you want to go");
       if (tu.t > 2.6) { endLesson(); tutDone = true; try { localStorage.setItem("idTut", "1"); } catch (e) {}
@@ -3295,7 +3351,7 @@ window.__boot = function () {
     if (!tutDone) { S.tut = { step: 0, t: 0, lanes: 0 }; S.qAt = 1e9; S.owl.next = 1e9; S.bossAt = 1e9; } slots[pick].remove(model.g); P.add(model.g); model.g.position.set(0, 0, 0); model.g.rotation.set(0, 0, 0); model.g.scale.setScalar(model.sc);
     owl.position.set(0, 0, 2.4 + S.gap * 8); owl.rotation.set(0, 0, 0); mode = "run"; hud.classList.remove("hidden"); menu.classList.add("hidden"); over.classList.add("hidden");
     if (model.last) model.last.key = null;
-    showZone(); playAmbient(); setTimeout(() => creepSfx(), 350); hudV.d = hudV.b = hudV.ow = null;
+    showZone(); owlSay("The Chickcharney of Andros is after you!", 3.4); playAmbient(); setTimeout(() => creepSfx(), 350); hudV.d = hudV.b = hudV.ow = null;
   }
   function countUp(el, to) {   // the score rolls up from zero with an expo ease-out
     if (reduceMo) { el.textContent = to; return; }
@@ -3315,7 +3371,7 @@ window.__boot = function () {
   }
   function toMenu() {
     P.remove(model.g); slots[pick].add(model.g); model.g.position.set(0, 0, 0); model.g.rotation.set(0, 0, 0); model.g.scale.setScalar(model.sc);
-    reset(); mode = "menu"; settleSkins(!skinsPending); menuT = 0; renderOutfits(); renderMaps(); menuOnly.forEach(b => b.classList.remove("hidden")); muteBtn.classList.add("hidden"); hint.classList.add("hidden"); over.classList.add("hidden"); hud.classList.add("hidden"); menu.classList.remove("hidden");  btn.focus();
+    reset(); mode = "menu"; settleSkins(!skinsPending); menuT = 0; turnK = ""; turnAt = 6; if (model.last) model.last.key = null; renderOutfits(); renderMaps(); menuOnly.forEach(b => b.classList.remove("hidden")); muteBtn.classList.add("hidden"); hint.classList.add("hidden"); over.classList.add("hidden"); hud.classList.add("hidden"); menu.classList.remove("hidden");  btn.focus();
   }
   function again() { P.remove(model.g); slots[pick].add(model.g); start(); if (model.skin && MOVES && !S.tut) { S.up = UPN; if (model.last) model.last.key = null; } }
 
@@ -3327,10 +3383,11 @@ window.__boot = function () {
     const jz = jzNow();
     if (S.tq && S.tq.phase === "prompt") { turnInput(d); if (S.pending && jz >= -.4) doTurn(d); return; }   // near a junction, left/right means turn
     if (jz > -24 && jz < 2.6) { if (leg.allowed.includes(d)) { S.pending = d; if (jz >= -.4) doTurn(d); } return; }
+    if (S.fall) { S.want = () => move(d); return; }   // remembered until you are back on your feet
     const nt = Math.max(-1, Math.min(1, S.target + d)); if (nt !== S.target) { S.laneT = S.t; sfx("swoosh"); if (S.tut) S.tut.lanes++; } S.target = nt;
   };
-  const jump = () => { if (mode !== "run") return; if (S.q && S.q.phase === "prompt") return qteInput("jump"); if (S.swing > 0) return; if (S.h === 0) hop(); else S.jumpAt = S.t; };
-  const slide = () => { if (mode !== "run") return; if (S.q && S.q.phase === "prompt") return qteInput("slide"); if (S.swing > 0) return; S.slideT = S.t; S.jumpAt = -9; sfx("swish"); if (S.h > 0) { S.dive = true; S.vy = Math.min(S.vy, -13); } else { S.slide = .72; S.rolling = false; } };
+  const jump = () => { if (mode !== "run") return; if (S.q && S.q.phase === "prompt") return qteInput("jump"); if (S.swing > 0) return; if (S.fall) { S.want = jump; return; } if (S.h === 0) hop(); else S.jumpAt = S.t; };
+  const slide = () => { if (mode !== "run") return; if (S.q && S.q.phase === "prompt") return qteInput("slide"); if (S.swing > 0) return; if (S.fall) { S.want = slide; return; } S.slideT = S.t; S.jumpAt = -9; sfx("swish"); if (S.h > 0) { S.dive = true; S.vy = Math.min(S.vy, -13); } else { S.slide = .72; S.rolling = false; } };
   addEventListener("keydown", e => {
     const k = e.code;
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) e.preventDefault();

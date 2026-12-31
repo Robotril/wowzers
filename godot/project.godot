@@ -1,0 +1,70 @@
+; Island Dash, Godot 4.4 (Compatibility renderer, so it runs in a browser and on phones)
+config_version=5
+
+[application]
+config/name="Island Dash"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+boot_splash/bg_color=Color(0.043, 0.137, 0.251, 1)
+boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[audio]
+buses/default_bus_layout="res://bus_layout.tres"
+general/default_playback_type.web=1
+
+[autoload]
+Save="*res://scripts/save.gd"
+Sound="*res://scripts/sound.gd"
+
+[debug]
+
+gdscript/warnings/inference_on_variant=0
+gdscript/warnings/integer_division=0
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=6
+
+[gui]
+theme/default_font_multichannel_signed_distance_field=false
+
+[importer_defaults]
+texture={
+"compress/mode": 1,
+"compress/lossy_quality": 0.85,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true
+}
+
+[input_devices]
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[physics]
+common/physics_ticks_per_second=10
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/anisotropic_filtering_level=2
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=1024
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+environment/defaults/default_clear_color=Color(0.6, 0.85, 0.95, 1)
+
+[shader_globals]
+g_fog_c={"type": "vec3", "value": Vector3(0.8, 0.95, 1)}
+g_fog_n={"type": "float", "value": 25.0}
+g_fog_f={"type": "float", "value": 110.0}
+g_sky={"type": "vec3", "value": Vector3(0.5, 0.6, 0.62)}
+g_ground={"type": "vec3", "value": Vector3(0.6, 0.5, 0.45)}
+g_sun={"type": "vec3", "value": Vector3(0.9, 0.86, 0.77)}
+g_flat={"type": "float", "value": 0.0}
+g_rim={"type": "vec3", "value": Vector3(0.42, 0.37, 0.32)}
+g_skyc={"type": "vec3", "value": Vector3(0.5, 0.7, 0.9)}
+g_time={"type": "float", "value": 0.0}
+g_crowd={"type": "float", "value": 0.0}
+g_night={"type": "float", "value": 0.0}
+g_off={"type": "float", "value": 0.0}

@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_two_map_prop_leaf_tint.gdshader" id="1_dcrs5"]
+[ext_resource type="Texture2D" path="res://assets/tex/95a9fdeeb572.webp" id="2_s36u3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_dcrs5")
+shader_parameter/u_color = Vector3(1, 1, 1)
+shader_parameter/u_spec = Vector3(0.102, 0.102, 0.102)
+shader_parameter/u_shin = 16.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 1.0
+shader_parameter/u_map = ExtResource("2_s36u3")
+shader_parameter/u_h = 4.2
+shader_parameter/u_leaf = 0.05
+shader_parameter/u_lift = 0.16
+shader_parameter/u_beastlift = 0.0

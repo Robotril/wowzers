@@ -26,6 +26,8 @@ A Bahamas-themed 3D endless runner that plays in the browser. No build step: ope
 | `models/props/` | Scenery; `_lo` and `_far` are lighter copies for distance |
 | `models/moves.bin` | Running, jumping, rolling, tripping and getting up, baked from the Mixamo files |
 | `music/` | Four music tracks |
+| `godot/` | The same game as a Godot 4.4 project, see below |
+| `CREDITS.md` | Where every sound comes from and its licence. Keep it up to date for the App Store |
 | `sfx/`, `gulls.mp3`, `owl-creep.mp3` | Sound effects and ambience |
 | `maps/` | Location thumbnails |
 | `cloudflare/` | Publishing script and the small worker that serves the files |
@@ -41,6 +43,8 @@ Search for these names:
 | Sound effects | `function sfx` |
 | Captured animation | `loadMoves`, `chooseMove`, `fitMoves`, `wear` |
 | Physics, jumping, landing | `function update`, `hop`, `landed`, `blocked` |
+| Running into things | `stumble`, `FALLS`, `falling`, `downPose`, `fling`, `KNOCK` (which sound each obstacle makes) |
+| Home screen turns | `lookRound` |
 | Road heights | `FLOOR` |
 | Coins and milestones | `seedCoins`, `coinTick`, `grab`, `milestone` |
 | Maps | `THEMES` (colours), `MAPS` (names, unlock distances), `BUILD` (scenery) |
@@ -59,7 +63,22 @@ Search for these names:
 - **Everything heard goes through one of two channels:** `master` (effects) or `tunes` (music). iPhones ignore `audio.volume`, so always use these.
 - **If models fail to load,** simple built-in characters and scenery are used.
 - **Events must agree with their prompt.** A threat comes from the side you are told to steer away from (`side` in `startQte`), and never stops on the open lane.
+- **Nothing passes through the runner.** Low things trip you (over the top, then face or back), tall ones knock you back and are knocked off the road. Moves pressed while down are remembered. A new obstacle needs an entry in `KNOCK`, in the same order as `OBST`, and in `godot/scripts/data.gd`.
+- **Every sound needs a line in `CREDITS.md`** with a licence that allows commercial use.
 - No brand logos on characters. The owl is called the Chickcharney in all visible text.
+
+## The Godot version
+
+Open `godot/project.godot` in Godot 4.4. It has the same maps, characters, coins, shop and rules, and reads the same saved progress in a browser. Its models, textures and most sounds are converted from the web game, so change those in the web game first.
+
+| Do this | Command, from the project folder |
+| --- | --- |
+| Convert models, scenery and sounds again after changing the web game | `NODE_PATH=$(npm root -g) xvfb-run -a sh godot/tools/rebuild.sh` (needs a display or xvfb: without one the crowds come out empty) |
+| Make the browser build, in `godot/build` | `sh godot/tools/web.sh` |
+| Add or replace a captured movement in `models/moves.bin` | `godot --headless --path godot -s tools/bake_moves.gd -- name=/path/Clip.fbx` (Mixamo, FBX) |
+| Test the rules | `cd godot && godot --headless --fixed-fps 60 --path . res://tests/rules.tscn -- hits` (also `events`, `turns`, `shop`, `soak`) |
+
+`godot/` is not published by the Cloudflare script. An iPhone app is exported from here, on a Mac with Xcode and an Apple developer account; that export has not been set up yet.
 
 ## Publishing
 
@@ -79,6 +98,8 @@ A new file type must be added to `TYPES` in that script. Keep the token out of t
 
 **Checked** in an automated desktop browser: feet against the road on several maps, collisions at 30, 60 and 120 fps, all seven quick-time events won and lost, the lesson, music crossfades and both volume sliders, 28 corners in a row for memory growth, the no-models fallback, and home screen layouts for phone, tablet and laptop.
 
+Every obstacle on every map was run into head on and from the side, slow and fast, in both versions. Both versions also start and play in Safari's engine (WebKit) on Linux.
+
 **Not checked:** a real iPhone or Chromebook. Frame rate, sound on iPhone and touch feel need a try on the devices themselves.
 
 ## Ideas for next
@@ -89,4 +110,4 @@ A new file type must be added to `TYPES` in that script. Keep the token out of t
 
 ## Credits
 
-Music and some sounds made with ElevenLabs. Characters and scenery made with Tripo. Movement from Mixamo. Gulls by vhio and owl by hunter4708 on freesound.org.
+Music and sound effects made with ElevenLabs, details in `CREDITS.md`. Characters and scenery made with Tripo. Movement from Mixamo.

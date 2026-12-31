@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/basic_two_far0p00001.gdshader" id="1_ks75o"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ks75o")
+shader_parameter/u_color = Vector3(1, 1, 1)
+shader_parameter/u_op = 1.0
+shader_parameter/u_uvo = Vector2(0, 0)
+shader_parameter/u_uvs = Vector2(1, 1)

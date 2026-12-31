@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong.gdshader" id="1_xfs8e"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_xfs8e")
+shader_parameter/u_color = Vector3(0.419608, 0.556863, 0.305882)
+shader_parameter/u_spec = Vector3(0.109804, 0.109804, 0.109804)
+shader_parameter/u_shin = 14.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 1.0
+shader_parameter/u_h = 1.0
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.0
+shader_parameter/u_beastlift = 0.0

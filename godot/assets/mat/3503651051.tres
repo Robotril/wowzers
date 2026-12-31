@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/basic.gdshader" id="1_etct0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_etct0")
+shader_parameter/u_color = Vector3(0.541176, 0.352941, 0.52549)
+shader_parameter/u_op = 1.0
+shader_parameter/u_uvo = Vector2(0, 0)
+shader_parameter/u_uvs = Vector2(1, 1)

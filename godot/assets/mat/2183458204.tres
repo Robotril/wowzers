@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_two_map.gdshader" id="1_pxgkj"]
+[ext_resource type="Texture2D" path="res://assets/tex/57598c73177f.webp" id="2_rfpdg"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_pxgkj")
+shader_parameter/u_color = Vector3(1, 1, 1)
+shader_parameter/u_spec = Vector3(0.0666667, 0.0666667, 0.0666667)
+shader_parameter/u_shin = 3.0
+shader_parameter/u_emis = Vector3(0.164706, 0.14902, 0.12549)
+shader_parameter/u_op = 1.0
+shader_parameter/u_map = ExtResource("2_rfpdg")
+shader_parameter/u_h = 1.0
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.0
+shader_parameter/u_beastlift = 0.0
