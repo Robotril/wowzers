@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 NAME, KV = "island-dash", "island-dash-static"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.cloudflare.com/client/v4/accounts/" + os.environ["CLOUDFLARE_ACCOUNT_ID"]
-TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "mp3": "audio/mpeg", "webp": "image/webp", "woff2": "font/woff2"}
+TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "mp3": "audio/mpeg", "bin": "application/octet-stream", "webp": "image/webp", "woff2": "font/woff2"}
 
 def call(method, path, body=None, ctype="application/json"):
     r = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if isinstance(body, (dict, list)) else body,
@@ -16,7 +16,7 @@ def call(method, path, body=None, ctype="application/json"):
     except urllib.error.HTTPError as e: sys.exit(f"{method} {path.split('?')[0]} -> {e.code} {e.read()[:400].decode(errors='replace')}")
 
 files = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n")
-files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", "."))]
+files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", ".")) and f not in ("music-10min.mp3", "tropical-loop.wav", "HANDOFF.md")]   # the old music is kept in the repo but no longer used
 manifest = {}
 for f in files:
     data = open(os.path.join(ROOT, f), "rb").read()
