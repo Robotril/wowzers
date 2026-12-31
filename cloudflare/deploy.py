@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 NAME, KV = "island-dash", "island-dash-static"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.cloudflare.com/client/v4/accounts/" + os.environ["CLOUDFLARE_ACCOUNT_ID"]
-TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "mp3": "audio/mpeg", "woff2": "font/woff2"}
+TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "mp3": "audio/mpeg", "webp": "image/webp", "woff2": "font/woff2"}
 
 def call(method, path, body=None, ctype="application/json"):
     r = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if isinstance(body, (dict, list)) else body,
