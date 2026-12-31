@@ -1124,7 +1124,7 @@ window.__boot = function () {
       await Promise.all(first.map(k => new Promise(ok => L.load("models/" + k + ".glb", g => { try { skins[k] = prepSkin(k, g.scene); } catch (e) { console.warn("model", k, e.message); } if (mode === "menu") settleSkins(false); ok(); }, undefined, () => ok()))));
     } catch (e) {}
     clearTimeout(slow); done();
-    if (T.GLTFLoader) { const L = new T.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder); loadOwl(L); loadProps(L).catch(e => console.warn("props", e.message)); }
+    if (T.GLTFLoader) { const L = new T.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder); Promise.all([loadOwl(L), loadBeast(L, "reefshark"), loadBeast(L, "crab"), loadProps(L).catch(e => console.warn("props", e.message))]).then(warm); }
   }
   function buildModel(k) { if (skins[k]) { const m = buildSkin(k); m.key = k; return m; } eyeSink = []; const m = CH[k](ofOf(k)); m.eyes = eyeSink; eyeSink = null; m.eyes.forEach(e => e.userData.sy = e.scale.y); mergeRig(m.g); withRim(m.g); m.g.scale.setScalar(m.sc); m.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); m.key = k; return m; }
   ORDER.forEach((k, i) => { const m = proxy(); m.blank = true; m.key = k; models[k] = m;
@@ -1194,7 +1194,7 @@ window.__boot = function () {
     head.rotation.z = .35;
     return { g, legs, wings, head, fans };
   })();
-  mergeRig(owlRig.g); withRim(owlRig.g); owl.add(owlRig.g); owl.add(mkBlob(3.2)); owlRig.g.scale.setScalar(.6); owlRig.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  mergeRig(owlRig.g); withRim(owlRig.g); owl.add(owlRig.g); { const b = mkBlob(3.2); b.position.y = .13; owl.add(b); } owlRig.g.scale.setScalar(.6); owlRig.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
 
   /* The sculpted Chickcharney (models/owl.glb). It arrives with its wings wide open; the graphics chip folds and beats them, swings the legs, and turns the head
      all the way round to stare at you, the way the stories say. The old joints above stay as invisible controls, so its behaviour is unchanged. */
@@ -1391,10 +1391,11 @@ window.__boot = function () {
     return node;
   }
 
+  const FLAT = (w, l) => new T.PlaneGeometry(w, l).rotateX(-PI2);   // painted panels lie flat: a raised box showed its dark front edge as a line across the road
   function roadBase(g, o, base, stripe, dashes) {
     mesh(B(6.6, .3, o.L), base, 0, -.1, o.zc, g);
     for (let k = 0; ; k++) { const z = o.back - k * TL - TL / 2; if (z < o.zEnd + TL / 2) break;
-      if (k % 2) { mesh(B(6.6, .04, TL), stripe, 0, .06, z, g);
+      if (k % 2) { mesh(FLAT(6.6, TL), stripe, 0, .08, z, g);
         if (dashes) { mesh(B(.08, .04, 3), 0xffffff, -LW / 2, .08, z, g); mesh(B(.08, .04, 3), 0xffffff, LW / 2, .08, z, g); } } }
   }
   // palm: a curved, ringed trunk and a crown of drooping fronds with leaflets (one cached frond geometry, reused)
@@ -1408,7 +1409,7 @@ window.__boot = function () {
   }
   const frondM = [0x2f9e57, 0x3aae5f, 0x27894a].map(c => new T.MeshPhongMaterial({ color: c, side: T.DoubleSide, shininess: 25, specular: 0x224422 }));
   /* ---------- sculpted scenery (models/props/*.glb): one shared mesh each, drawn as instances. Until a model has loaded, or if it can't, the built-in shapes are used ---------- */
-  const PROP = { stall: { h: 3.3 }, shop: { h: 8.6, wall: 1, lift: .3 }, palm: { h: 5.6, leaf: .05 }, coral: { h: 2.15, wide: 1.35 }, mangrove: { h: 7.4, leaf: .02, lift: .42 }, ship: { h: 11 }, crate: { h: 1, wide: 1, w: 1.6 }, pig: { h: 1.25, fwd: 1 }, car: { h: 1.75, wall: 2 }, umbrella: { h: 2.7 }, kelp: { h: 4.2, leaf: .05 }, cliff: { h: 9.5, lift: .3 }, man: { h: 1.95, body: 1, lift: .16 }, woman: { h: 1.84, body: 1, lift: .16 }, elder: { h: 1.92, body: 1, lift: .16 }, dancer: { h: 2.35, body: 2, lift: .2 } };
+  const PROP = { stall: { h: 3.3 }, shop: { h: 8.6, wall: 1, lift: .12 }, palm: { h: 5.6, leaf: .05 }, coral: { h: 2.15, wide: 1.35 }, mangrove: { h: 7.4, leaf: .02, lift: .42 }, ship: { h: 11 }, crate: { h: 1, wide: 1, w: 1.6 }, pig: { h: 1.25, fwd: 1 }, car: { h: 1.75, wall: 2 }, umbrella: { h: 2.7 }, kelp: { h: 4.2, leaf: .05 }, cliff: { h: 9.5, lift: .3 }, man: { h: 1.95, body: 1, lift: .16 }, woman: { h: 1.84, body: 1, lift: .16 }, elder: { h: 1.92, body: 1, lift: .16 }, dancer: { h: 2.35, body: 2, lift: .2 } };
   const props = {}, propTime = { value: 0 };
   // People are bent by the graphics chip, not by a skeleton on the CPU: arms, hips and knees turn around fixed joints (heights as a share of body height),
   // so a street full of people costs about the same as a street full of lamp posts.
@@ -1463,23 +1464,23 @@ window.__boot = function () {
     const map = src.material.map; map.encoding = T.LinearEncoding; map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     if (c.body) return { g, b, m: bodyMat(k, map, false), walk: c.body === 1 ? bodyMat(k, map, true) : null };
     const m = new T.MeshPhongMaterial({ map, shininess: 16, specular: 0x1a1a1a, side: c.leaf ? T.DoubleSide : T.FrontSide }); m.userData.solo = true;
-    m.onBeforeCompile = sh => { sh.uniforms.pT = propTime;
-      sh.vertexShader = "uniform float pT; varying float vPy;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPy = position.y;" + (c.leaf ? `
+    m.onBeforeCompile = sh => { sh.uniforms.pT = propTime; sh.uniforms.pLeaf = { value: (c.leaf || 0) * .1 }; sh.uniforms.pAO = { value: c.h * .22 }; sh.uniforms.pGlow = { value: c.lift || (c.leaf ? .16 : .12) };
+      sh.vertexShader = "uniform float pT, pLeaf; varying float vPy;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPy = position.y;" + (c.leaf ? `
         { float ph = pT * 1.3; 
           #ifdef USE_INSTANCING
             ph += instanceMatrix[3].x + instanceMatrix[3].z * .37;
           #endif
-          float w = position.y * position.y * ${c.leaf.toFixed(3)} * .1; transformed.x += (sin(ph) + .4 * sin(ph * 2.7 + position.z * 2.0)) * w; transformed.z += cos(ph * .8 + position.x) * w * .6; }` : ""));
-      let fs = "varying float vPy;\n" + sh.fragmentShader;
+          float w = position.y * position.y * pLeaf; transformed.x += (sin(ph) + .4 * sin(ph * 2.7 + position.z * 2.0)) * w; transformed.z += cos(ph * .8 + position.x) * w * .6; }` : ""));
+      let fs = "varying float vPy; uniform float pAO, pGlow;\n" + sh.fragmentShader;
       // ambient occlusion: props darken where they meet the ground. The shop's coral walls take each building's own colour
-      fs = fs.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= mix(.6, 1.0, smoothstep(0.0, " + (c.h * .22).toFixed(2) + ", vPy));");
+      fs = fs.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= mix(.6, 1.0, smoothstep(0.0, pAO, vPy));");
       if (c.wall) fs = fs.replace("#include <color_fragment>", `
         #if defined( USE_COLOR )
           { vec3 k = diffuseColor.rgb; float wm = smoothstep(.12, .24, k.r - max(k.g, k.b)) * (1.0 - smoothstep(.1, .2, abs(k.g - k.b))); diffuseColor.rgb = mix(k, vColor * min(1.0, k.r * 1.18), wm); }
         #endif`);
-      if (c.leaf || c.lift || c.wall) fs = fs.replace("#include <dithering_fragment>", "gl_FragColor.rgb += diffuseColor.rgb * " + (c.leaf ? "vec3(.95, 1.0, .5)" : "vec3(1.0)") + " * " + (c.lift || (c.leaf ? .16 : .12)).toFixed(2) + ";\n#include <dithering_fragment>");   // light glowing through the leaves
+      if (c.leaf || c.lift || c.wall) fs = fs.replace("#include <dithering_fragment>", "gl_FragColor.rgb += diffuseColor.rgb * " + (c.leaf ? "vec3(.95, 1.0, .5)" : "vec3(1.0)") + " * pGlow;\n#include <dithering_fragment>");   // light glowing through the leaves
       sh.fragmentShader = fs; };
-    m.customProgramCacheKey = () => "prop" + k; return { g, m, b };
+    m.customProgramCacheKey = () => "prop" + (c.leaf ? "L" : "") + (c.wall ? "W" : "") + (c.lift ? "G" : ""); return { g, m, b };
   }
   // a stand-in mesh: works on its own (obstacles, menu), and road stretches gather them into instances when they are baked
   function prop(k, sc = 1, ry = 0, tint) { const o = new T.Mesh(props[k].g, props[k].m); o.userData.prop = k; o.userData.keep = true; o.userData.tint = tint; o.scale.setScalar(sc); o.rotation.y = ry; o.castShadow = !lite(); o.receiveShadow = true; return o; }
@@ -1704,7 +1705,7 @@ window.__boot = function () {
   }
   function buildOcean(g, o) {
     mesh(B(6.6, .3, o.L), 0xf6e7c0, 0, -.1, o.zc, g);
-    for (let k = 0; ; k++) { const z = o.back - k * TL - TL / 2; if (z < o.zEnd + TL / 2) break; if (k % 2) mesh(B(6.6, .04, TL), 0xeed9a2, 0, .06, z, g); }
+    for (let k = 0; ; k++) { const z = o.back - k * TL - TL / 2; if (z < o.zEnd + TL / 2) break; if (k % 2) mesh(FLAT(6.6, TL), 0xeed9a2, 0, .08, z, g); }
     for (let z = o.back; z > o.zEnd; z -= 1.3) for (const s of [-1, 1]) mesh(B(.6, .02, .08), 0xd8be84, s * rnd(.3, 2.8), .07, z + rnd(-.3, .3), g);
     for (let z = o.back; z > o.zEnd; z -= 2.4) for (const s of [-1, 1]) mesh(S2(.35), 0xaeb7be, s * 3.55 + rnd(-.1, .1), .1, z + rnd(-.3, .3), g).scale.set(1, .55, 1.2);
     for (const s of [-1, 1]) for (let z = o.back + 4; z > o.jl - 4; z -= rnd(.9, 1.7)) reefItem(g, s * (R() < .65 ? rnd(4.2, 8) : rnd(8, 18)), z);
@@ -1780,7 +1781,7 @@ window.__boot = function () {
       const spots = [];
       for (let r = 0; r < 3; r++) for (let z = o.back - 6; z > o.jl + PH + 4; z -= rnd(1.45, 2.1) * (r === 2 ? 2.2 : 1))        // the crowd, facing the road (back row sparser)
         spots.push([s * (4.6 + r * 1.3) + rnd(-.2, .2), .5 + r * .55, z, s * PI2 + rnd(-.35, .35)]);
-      addCrowd(g, lite() ? spots.filter((q, i) => i % 3) : spots);   // a slightly thinner crowd on light graphics
+      addCrowd(g, lite() ? spots.filter((q, i) => i % 3 === 0) : spots);   // a slightly thinner crowd on light graphics
       for (let z = o.back - 8; z > o.jl + 20; z -= rnd(10, 14)) { const w = rnd(6, 9), hgt = rnd(7, 11);        // painted shopfronts behind the stands
         if (props.shop) { const b = colonial(s, rnd(7.4, 9)); b.position.set(s * 12.4, 0, z); g.add(b); continue; }
         mesh(B(4, hgt, w), pickOf(COLONIAL), s * 11.5, hgt / 2, z, g); mesh(B(4.3, .3, w + .3), 0xffffff, s * 11.5, hgt, z, g); }
@@ -1857,13 +1858,43 @@ window.__boot = function () {
 
   const BUILD = { beach: buildBeach, street: buildStreet, forest: buildForest, ocean: buildOcean, junk: buildJunk, wreck: buildWreck, pigs: buildPigs };
   const END = { street: endStreet, forest: endForest, ocean: endOcean, junk: endJunk, wreck: endWreck };
-  const PAD = { beach: 0xfff1c9, street: 0x5d5d66, forest: 0x6e5233, ocean: 0xfaf0c8, junk: 0x45434f, wreck: 0x6b4a2e, pigs: 0xfffbf0 };
-  const ARM = { beach: 0xb98a5a, street: 0x4a4a50, forest: 0x5e432a, ocean: 0xf6e7c0, junk: 0x3b3946, wreck: 0x5e4026, pigs: 0xf5e6c8 };
+  const PAD = { beach: 0xf8b8c5, street: 0x5d5d66, forest: 0x6e5233, ocean: 0xfaf0c8, junk: 0x45434f, wreck: 0x6b4a2e, pigs: 0xedd9b2 };
+  const ARM = { beach: 0xf1a0b2, street: 0x4a4a50, forest: 0x5e432a, ocean: 0xf6e7c0, junk: 0x3b3946, wreck: 0x5e4026, pigs: 0xf5e6c8 };
   const GROUND = { street: [0x56565c, 40], forest: [0x3b281c, 80], ocean: [0xb89d63, 80], junk: [0x2f2d38, 40] };
   let legCount = 0;
 
   // A "leg" is one straight stretch of road in one theme. It ends in a junction you have to turn at.
   function makeLeg(len, back, theme) { return runAll(legSteps(len, back, theme)); }
+  /* ---------- corners: what you run at before each turn. Real places, plus a hand-painted sign with the way out ---------- */
+  const signM = {};
+  function turnSign(g, o, allowed) {
+    const key = allowed.join(); if (!signM[key]) {
+      const c = document.createElement("canvas"); c.width = 768; c.height = 200; const x = c.getContext("2d"); x.fillStyle = "#0e1a1f"; x.fillRect(0, 0, 768, 200); x.fillStyle = "#ffc72c"; x.fillRect(12, 12, 744, 176);
+      x.fillStyle = "#0e1a1f"; const arrow = (cx, d, w) => { x.beginPath(); for (const [u, v] of [[1, 0], [.35, -.78], [.35, -.32], [-1, -.32], [-1, .32], [.35, .32], [.35, .78]]) x.lineTo(cx + u * d * w, 100 + v * 80); x.fill(); };
+      if (allowed.length > 1) { arrow(200, -1, 130); arrow(568, 1, 130); } else for (const cx of [150, 384, 618]) arrow(cx, allowed[0], 92);
+      x.globalCompositeOperation = "source-atop"; for (let i = 0; i < 500; i++) { x.globalAlpha = Math.random() * .16; x.fillStyle = i % 2 ? "#fff" : "#5a3a10"; x.fillRect(Math.random() * 768, Math.random() * 200, 2 + Math.random() * 26, 1.5); }
+      const t = new T.CanvasTexture(c); t.anisotropy = 4; signM[key] = new T.MeshPhongMaterial({ map: t, shininess: 6, emissive: 0x3a3a3a, emissiveMap: t }); signM[key].userData.solo = true;
+    }
+    const b = new T.Mesh(new T.PlaneGeometry(5.6, 1.45), signM[key]); b.userData.keep = true; b.position.set(0, 1.12, o.zEnd - .35); g.add(b);
+    for (const s of [-1, 1]) mesh(C(.1, .12, 2.2, 7), 0x5a3a24, s * 2.5, 1, o.zEnd - .5, g); mesh(B(5.74, 1.59, .08), 0x3d2817, 0, 1.12, o.zEnd - .4, g);
+  }
+  const put = (g, k, x, y, z, sc, ry, tint) => { if (!props[k]) return; const p = prop(k, sc, ry || 0, tint); p.position.set(x, y, z); g.add(p); return p; };
+  const CORNER = {
+    beach(g, o) { const z = o.zEnd; mesh(B(44, .5, 9), 0xf6ddb8, 0, -.32, z - 4.4, g);
+      put(g, "stall", -5.6, 0, z - 3, 1.05, .25); put(g, "umbrella", 5.4, 0, z - 2.6, 1, -.5); put(g, "umbrella", 11.5, 0, z - 4, 1, .4); for (const [x, d, k] of [[-10.5, 4, 1.1], [2.9, 5.6, 1.25], [8.6, 5.4, 1], [-15.5, 3, .95], [16.5, 3.4, 1.1]]) put(g, "palm", x, -.1, z - d, k, rnd(0, 6)); },
+    street(g, o) { const z = o.zEnd; mesh(B(46, .22, 2.2), 0xd8d0c0, 0, 0, z - 1.2, g); for (let i = -2; i <= 2; i++) { const w = 8.6; put(g, "shop", i * (w + .15), 0, z - 6.6, w / SHOP_W, 0, COLONIAL[(i + 2 + legCount) % COLONIAL.length]); }
+      for (const x of [-13, 13]) put(g, "palm", x, 0, z - 1.4, .8, rnd(0, 6)); for (const x of [-6.4, 6.4]) streetLamp(g, x, z - 1.2); },
+    forest(g, o) { const z = o.zEnd; mesh(B(50, 16, 3), 0x4c4a3a, 0, 6, z - 8, g); for (let i = -4; i <= 4; i++) put(g, "cliff", i * 5.2 + rnd(-.5, .5), -.6, z - 4.6 + rnd(-.6, .4), rnd(1.05, 1.35), rnd(-.25, .25));
+      for (const x of [-12, -6.2, 6.2, 12]) put(g, "mangrove", x, -.35, z - 2.6, rnd(.75, .95), rnd(0, 6)); for (const x of [-8.5, -4.2, 4.2, 8.8]) { rootBundle(g, x, z - 1.4); fern(g, x * .8, z - .8); } },
+    ocean(g, o) { const z = o.zEnd; mesh(B(60, 1, 12), 0xb9a77c, 0, -.62, z - 6, g); for (let i = -4; i <= 4; i++) put(g, "cliff", i * 5.6, -1.6, z - 7.5, rnd(.7, 1), rnd(-.3, .3));
+      for (const [x, d, k] of [[-4.6, 2.4, 1.5], [4.8, 2.6, 1.3], [-9.5, 3.4, 1.9], [10, 3.2, 1.7], [-15, 3, 1.5], [15.5, 3.4, 1.6], [.4, 4.4, 1.9]]) put(g, "coral", x, -.2, z - d, k, rnd(0, 6)); for (const x of [-12.4, -7, -2.6, 3, 7.4, 12.8]) put(g, "kelp", x, -.2, z - rnd(3, 4.6), rnd(.9, 1.4), rnd(0, 6)); },
+    junk(g, o) { const z = o.zEnd, spots = []; for (let i = -2; i <= 2; i++) put(g, "shop", i * 8.8, 0, z - 9.4, 8.6 / SHOP_W, 0, COLONIAL[(i + 4 + legCount) % COLONIAL.length]);
+      for (let r = 0; r < 2; r++) { mesh(B(34, .5 + r * .6, 1.4), r ? 0x9aa0ad : 0x8a909c, 0, (.5 + r * .6) / 2, z - 2.4 - r * 1.4, g); for (let x = -15.5; x < 16; x += rnd(1.5, 2.1)) if (r || Math.abs(x) > 2.6) spots.push([x, .5 + r * .6, z - 2.4 - r * 1.4, rnd(-.3, .3)]); }
+      addCrowd(g, lite() ? spots.filter((q, i) => i % 3 === 0) : spots); for (const x of [-4.3, 4.3]) put(g, "dancer", x, 0, z - .9, 1.05, 0); },
+    wreck(g, o) { const z = o.zEnd; put(g, "ship", -1.5, -1.6, z - 9.5, 1.45, PI2 - .15);  },
+    pigs(g, o) { const z = o.zEnd; mesh(B(44, .5, 9), 0xe8d3a8, 0, -.32, z - 4.4, g); for (const [x, d, r] of [[-3.9, 1.9, .5], [3.8, 1.7, -.6], [-7, 3.4, 1.4], [6.8, 3, 2.6]]) put(g, "pig", x, 0, z - d, rnd(.85, 1.15), r);
+      for (const [x, d, k] of [[-10, 4, 1.15], [1.8, 5.8, 1.3], [9.6, 4.4, 1], [15, 3.4, 1.1], [-15.6, 4.4, .95]]) put(g, "palm", x, -.1, z - d, k, rnd(0, 6)); put(g, "umbrella", -5.8, 0, z - 5, 1, .5); }
+  };
   function* legSteps(len, back, theme) {
     const g = new T.Group(), jl = -len, allowed = R() < .4 ? [-1, 1] : (R() < .5 ? [-1] : [1]), arms = {}, zEnd = jl - PH;
     const o = { back, jl, zEnd, L: back - zEnd, zc: (back + zEnd) / 2, len };
@@ -1875,7 +1906,8 @@ window.__boot = function () {
       mesh(C(.07, .07, 1.6, 6), 0x6b4423, s * (PH + .6), .8, jl + PH + 1.2, g);
       mesh(K(.4, .8, 3), 0xffc93c, s * (PH + .6), 1.9, jl + PH + 1.2, g).rotation.z = -s * PI2;
     }
-    if (END[theme]) END[theme](g, o);
+    if (props.palm && props.shop && props.cliff) CORNER[theme](g, o); else if (END[theme]) END[theme](g, o);   // the plain walls stay as a fallback
+    turnSign(g, o, allowed);
     yield; yield* bakeSteps(g);
     const gr = GROUND[theme];
     if (gr) { const gm = new T.Mesh(B(gr[1], .1, o.L), new T.MeshLambertMaterial({ color: gr[0], depthWrite: false, depthTest: false }));
@@ -2135,6 +2167,32 @@ window.__boot = function () {
   const dropObs = o => { scene.remove(o.m); if (o.m.userData.key.endsWith("-v" + obsVer)) obsPool[o.m.userData.key].push(o.m); };
 
   /* ================= quick-time threats ================= */
+  /* Sculpted shark and crab. Like the Chickcharney, the shapes are bent by the graphics chip and the old joints stay on as invisible controls:
+     jaw opens and shuts, the body swims, legs scuttle and claws snap. If a file is missing, the simple versions below are used. */
+  const beast = {}, beastU = { bt: { value: 0 }, act: { value: 0 } };   // act: jaw open (shark), claws shut (crab)
+  const BEAST = {
+    reefshark: { h: 1.75, up: .52, glsl: h => `
+      vec3 q = p / ${h}; float back = smoothstep(-.35, 1.0, q.z), jw = smoothstep(-.66, -.72, q.z) * smoothstep(.01, -.03, q.y), a = (1.0 - min(1.0, act)) * .62 * jw;
+      vec3 j = vec3(0.0, .0, -.68); q = j + rX(q - j, -a); n = rX(n, -a);
+      float w = sin(bt * 11.0 - q.z * 2.6) * .16 * back * back; q.x += w; n = rY(n, cos(bt * 11.0 - q.z * 2.6) * .35 * back); p = q * ${h};` },
+    crab: { h: 1.8, up: 0, glsl: h => `
+      vec3 q = p / ${h}; float sd = q.x < 0.0 ? -1.0 : 1.0, ax = abs(q.x), arm = smoothstep(.44, .54, q.y) * smoothstep(.2, .27, ax), leg = smoothstep(.45, .3, q.y) * smoothstep(.12, .3, ax);
+      vec3 c = vec3(sd * .24, .5, 0.0); float a = sd * (act * .42 + sin(bt * 5.0 + sd) * .06) * arm; q = c + rZ(q - c, a); n = rZ(n, a);
+      float ph = bt * 20.0 + floor((q.z + .3) * 7.0) * 2.1 + sd; q.y += max(0.0, sin(ph)) * .07 * leg; q.z += cos(ph) * .045 * leg; q.y += sin(bt * 10.0) * .012 * (1.0 - leg); p = q * ${h};` }
+  };
+  function loadBeast(L, k) { return new Promise(ok => L.load("models/" + k + ".glb", gl => { try {
+    const c = BEAST[k], glsl = ROT + "uniform float bt, act;\nvoid bend(inout vec3 p, inout vec3 n) {" + c.glsl(c.h.toFixed(3)) + "}\n";
+    PROP[k] = { h: c.h }; const { g, src } = propGeo(k, gl.scene); delete PROP[k]; g.rotateY(Math.PI); g.translate(0, -c.up * c.h, 0);
+    const map = src.material.map; map.encoding = T.LinearEncoding; map.anisotropy = 4;
+    const m = new T.MeshPhongMaterial({ map, shininess: 30, specular: 0x14181c, side: T.DoubleSide }); m.userData.solo = true;
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, beastU); sh.uniforms.rimC = rimC; sh.uniforms.rimS = rimS; bendV(sh, glsl);
+      sh.fragmentShader = "uniform vec3 rimC; uniform float rimS;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", "gl_FragColor.rgb += diffuseColor.rgb * .22 + rimC * rimS * .35 * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);\n#include <dithering_fragment>"); };
+    m.customProgramCacheKey = () => "beast" + k; g.userData.shared = true; beast[k] = { g, m };
+  } catch (e) { console.warn("beast", k, e.message); } ok(); }, undefined, () => ok())); }
+  function dress(root, holder, k) {   // swap the simple shapes for the sculpted one
+    if (!beast[k]) return; root.traverse(o => { if (o.isMesh) o.visible = false; }); const o = new T.Mesh(beast[k].g, beast[k].m); o.castShadow = true; o.frustumCulled = false; holder.add(o); root.userData.beast = k;
+  }
+  function syncBeast(o) { if (!o || !o.userData.beast) return; beastU.bt.value = S.t; const u = o.userData; beastU.act.value = u.jaw ? u.jaw.rotation.x : Math.abs(u.pin1.rotation.z); }
   function mkShark() {
     const g = new T.Group(), GR = 0x6f86a3, WHt = 0xf1eee8, body = new T.Group(); g.add(body);
     ell(.55, GR, 0, 0, 0, body, 1, .85, 2.6); ell(.5, WHt, 0, -.22, -.1, body, .9, .55, 2.3);
@@ -2144,7 +2202,7 @@ window.__boot = function () {
       eye(body, s * .3, .12, -1.05, .08, 0x111111); }
     const jaw = new T.Group(); jaw.position.set(0, -.25, -.9); body.add(jaw); ell(.3, 0x5a1e28, 0, .05, -.25, jaw, 1, .3, 1);
     for (let i = -3; i <= 3; i++) mesh(K(.035, .1, 6), 0xffffff, i * .07, .1, -.45 + Math.abs(i) * .03, jaw);
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.userData = { body, jaw, tail }; return g;
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.userData = { body, jaw, tail }; dress(g, body, "reefshark"); return g;
   }
   function mkCrab() {
     const g = new T.Group(), RD = 0xe2522e, RL = 0xff8a5c; ell(.7, RD, 0, .55, 0, g, 1.2, .5, .9); ell(.55, RL, 0, .5, -.2, g, 1.1, .35, .7);
@@ -2155,7 +2213,7 @@ window.__boot = function () {
       const claw = new T.Group(); claw.position.y = -.6; arm.add(claw); ell(.24, RL, 0, -.15, 0, claw, .8, 1.2, .55);
       const pin = new T.Group(); pin.position.set(0, -.3, 0); claw.add(pin); mesh(cap(.08, .03, .3), RL, s * .08, 0, 0, pin); g.userData["pin" + s] = pin;
     }
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); dress(g, g, "crab"); return g;
   }
   function mkCar() {
     if (props.car) return propHolder(prop("car", .95, Math.PI));
@@ -2311,7 +2369,7 @@ window.__boot = function () {
       obj = kind === "shark" ? mkShark() : mkPig(); obj.position.set(side * (kind === "shark" ? 9 : 7.5), kind === "shark" ? -2 : 0, Z0); }
     else if (kind === "car") { const opts = [lane - 1, lane + 1].filter(l => l >= -1 && l <= 1); open = pickOf(opts); need = open < lane ? "left" : "right";
       side = open < 0 ? 1 : -1; obj = mkCar(); obj.position.set(side * 8.5, 0, Z0); obj.rotation.y = side * PI2; sfx("skid"); }
-    else if (kind === "crab") { need = "jump"; obj = mkCrab(); obj.position.set(lane * LW, -1.2, Z0); }
+    else if (kind === "crab") { need = "jump"; obj = mkCrab(); obj.position.set(lane * LW, beast.crab ? -1.9 : -1.2, Z0); }
     else if (kind === "banner") { need = "slide"; side = pickOf([-1, 1]); obj = mkBanner(); obj.position.set(side * 3.6, 0, Z0); obj.userData.arm.rotation.y = side > 0 ? 0 : Math.PI; }
     else if (kind === "mast") { need = "jump"; side = pickOf([-1, 1]); obj = mkMast(); obj.position.set(side * 3.7, 0, Z0); }
     else { need = "jump"; obj = mkVineGap(); obj.position.set(0, 0, Z0 - 2); }
@@ -2408,7 +2466,7 @@ window.__boot = function () {
   /* ---------- deaths: each one has its own animation, camera cut and impact word ---------- */
   const JOKES = {
     owl:    ["Chickcharney’d!", ["Folks on Andros say never cross a Chickcharney. Now you know why.", "The Chickcharney can turn its head all the way round. You couldn’t turn on the speed.", "Legend says a Chickcharney brings bad luck. Today it brought it personally."]],
-    wall:   ["Wall: 1, You: 0", ["That wall has stood there for two hundred years. It wasn’t moving for you.", "Bold strategy, sprinting straight into masonry. It did not pay off.", "You found the wall. The wall found you harder."]],
+    wall:   ["Sign: 1, You: 0", ["The sign had one job and it did it. You also had one job.", "Big yellow arrows. Bigger than you. And still.", "You found the sign. The sign found you harder."]],
     sea:    ["Splash Down", ["The fish scored your dive a 3 out of 10. Lots of splash, no style.", "Running on water still doesn’t work. Science wins again.", "You wanted a swim. Next time try stopping first."]],
     shark:  ["Snack Attack", ["The shark says it was only a little nibble.", "You went shark-spotting. The shark spotted you first.", "Sharks love fast food, and you were very fast."]],
     crab:   ["Pinched!", ["That crab was being really shellfish.", "Ten legs and it still beat you in a straight line.", "You got clawed and the crab didn’t even say sorry."]],
@@ -2543,7 +2601,7 @@ window.__boot = function () {
       // every junction is a quick-time event: a clear arrow, slow motion, and a generous window right up to the corner
       if (!S.tq && !(S.q && S.q.phase === "prompt") && jz > -24 && jz < -1) startTurnQ();
       if (S.tq && S.tq.phase === "prompt") qRun.style.strokeDashoffset = (Math.min(1, Math.max(0, (jz + 24) / 26.6)) * 289).toFixed(1);
-      if (jz > 2.6) { die(END[leg.theme] ? "wall" : "sea"); return; }
+      if (jz > 2.6) { die("wall"); return; }
     }
     legs = legs.filter(l => { if (l === leg) return true; const e = l.g.position.z - l.len * Math.cos(l.g.rotation.y);
       if (Math.min(l.g.position.z, e) > 100) { killObj(l.g); return false; } return true; });
@@ -2738,6 +2796,12 @@ window.__boot = function () {
   let pr = Math.min(DPR, touchDev ? 2.25 : 2), pfT = 0, pfN = 0, pfPrev = 0, budgetK = 1;
   // total pixels drawn per frame: big laptop/desktop screens (or scaled-down displays) would otherwise render millions of pixels
   const pxBudget = () => (set.gfx === "high" ? 3.2e6 : set.gfx === "low" ? .7e6 : weakGPU ? .75e6 : touchDev ? 2.2e6 : 1.5e6) * budgetK;
+  let shadowsLeaving = false;
+  function dropShadows() {   // switching shadows off properly rebuilds every material, so mid-run we only wipe the shadow map and stop redrawing it
+    if (mode === "run" || mode === "dying") { if (shadowsLeaving || !sun.shadow.map) return; shadowsLeaving = true; renderer.shadowMap.autoUpdate = false;
+      const c = renderer.getClearColor(new T.Color()).clone(), a = renderer.getClearAlpha(); renderer.setRenderTarget(sun.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(c, a); return; }
+    shadowsLeaving = false; renderer.shadowMap.autoUpdate = true; renderer.shadowMap.enabled = false; sun.castShadow = false; recompile(); warm();
+  }
   const recompile = () => scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); });
   function setShadowSize(n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   // graphics setting: Low = small resolution, no shadows or glow; High = sharpest, never steps down; Auto = adapts to your device
@@ -2754,7 +2818,7 @@ window.__boot = function () {
     () => budgetK > .75 && (budgetK = .7, resize(), true),
     () => sun.shadow.mapSize.x > 512 && (setShadowSize(512), true),
     () => budgetK > .55 && (budgetK = .5, resize(), true),
-    () => renderer.shadowMap.enabled && (renderer.shadowMap.enabled = false, sun.castShadow = false, recompile(), true),
+    () => renderer.shadowMap.enabled && !shadowsLeaving && (dropShadows(), true),
     () => budgetK > .4 && (budgetK = .35, resize(), true)
   ];
   function perf(t) {
@@ -2763,7 +2827,31 @@ window.__boot = function () {
     pfT += d; pfN++;
     if (pfT < 1200) return;
     const avg = pfT / pfN; pfT = pfN = 0;
-    if (avg > 18) { let n = avg > 28 ? 2 : 1; for (const st of perfSteps) { if (n <= 0) break; if (st()) n--; } }
+    if (avg > 18) { let n = avg > 28 ? 2 : 1; for (const st of perfSteps) { if (n <= 0) break; if (st()) { n--; try { localStorage.setItem("idPerf", JSON.stringify({ n: perfSteps.indexOf(st) + 1, at: Date.now() })); } catch (e) {} } } }
+  }
+  function recallPerf() {   // what this device settled on last time (kept for three days), so a run doesn't begin by stuttering its way down again
+    if (set.gfx !== "auto") return; let k = null; try { k = JSON.parse(localStorage.getItem("idPerf")); } catch (e) {}
+    if (k && Date.now() - k.at < 2592e5) perfSteps.slice(0, k.n).forEach(f => f());
+  }
+  /* Graphics programs and textures are prepared on the menu, a little per frame, instead of the moment something first appears on the road. */
+  const warmSc = new T.Scene(), ringG0 = new T.BufferGeometry(); let warmQ = [], warmSeen = new Set(), warmOn = false;
+  function warmAdd(root) { root.traverse(o => { if (!o.material || o.isSprite) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+    const key = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.isInstancedMesh && o.instanceColor ? "c" : "") + (o.isSkinnedMesh ? "s" : "") + o.receiveShadow; if (!warmSeen.has(key)) { warmSeen.add(key); warmQ.push([o, m]); } } }); }
+  function warm() { warmOn = true; warmSeen.clear(); warmQ = []; warmJob = warmList(); }
+  let warmJob = null;
+  function* warmList() {
+    warmAdd(scene); yield; for (const t of new Set([leg.theme, ...Object.keys(OBST)])) { yield* warmObs(t); for (const k in TPL) if (k.startsWith(t)) warmAdd(TPL[k]); yield; }
+    for (const f of [mkShark, mkCar, mkCrab, mkBanner, mkMast, mkVineGap]) { warmAdd(f()); yield; }
+    for (const k in props) { const p = props[k], im = new T.InstancedMesh(p.g, p.m, 1), ic = new T.InstancedMesh(p.g, p.m, 1); ic.setColorAt(0, new T.Color(1, 1, 1)); warmAdd(prop(k, 1, 0)); warmAdd(im); warmAdd(ic); if (p.walk) warmQ.push([im, p.walk], [ic, p.walk]); yield; }
+    warmAdd(new T.Mesh(ringG0, new T.MeshLambertMaterial({ depthWrite: false, depthTest: false })));
+  }
+  function warmTick() {
+    if (!warmOn || mode !== "menu") return; const t0 = performance.now();
+    while (performance.now() - t0 < 3) {
+      if (warmQ.length) { const [o, m] = warmQ.shift(), n = renderer.info.programs.length, was = o.material; warmSc.fog = scene.fog; warmSc.children = [...scene.children.filter(c => c.isLight), o]; o.material = m;
+        try { renderer.compile(warmSc, cam); if (m.map && m.map.image) renderer.initTexture(m.map); } catch (e) {} o.material = was; if (renderer.info.programs.length > n) return; }
+      else if (warmJob) { if (warmJob.next().done) warmJob = null; } else { warmOn = false; return; }
+    }
   }
   function drawHud() {
     const d = Math.floor(S.dist + S.bonus), ow = Math.round((1 - Math.max(0, S.gap)) * 100);
@@ -2791,7 +2879,8 @@ window.__boot = function () {
         s.position.x += ([0, -1.35, 1.35][rel] - s.position.x) * e; s.position.z += ([-.5, .55, .55][rel] - s.position.z) * e; s.rotation.y += ([0, -.3, .3][rel] - s.rotation.y) * e; }); }
     else if (mode === "dying") { S.t += rdt; { const bl = modelBlend(model); blendIn(bl); updateDeath(rdt); blendOut(bl, "die", rdt, .06); } if (S.q && S.q.kind === "crab" && dieKind !== "crab") updateQte(rdt, 0); }
     else if (mode === "over") { S.t += rdt; }
-    updateFxList(rdt); ambTick(rdt);
+    if (shadowsLeaving && (mode === "menu" || mode === "over")) dropShadows();
+    warmTick(); updateFxList(rdt); ambTick(rdt);
     if (mode === "run") {
       if ((S.q && S.q.phase === "prompt") || (S.tq && S.tq.phase === "prompt")) { S.hbT = (S.hbT || 0) - rdt; if (S.hbT <= 0) { sfx("heart"); S.hbT = .72; } } else S.hbT = 0;   // heartbeat in slow motion
       const near = S.owl.st !== "chase" || S.boss || S.gap < .35;
@@ -2831,8 +2920,8 @@ window.__boot = function () {
     } else if (cam.fov !== 62) { cam.fov = 62; cam.updateProjectionMatrix(); speedEl.style.opacity = 0; speedEl._o = 0; }
     if (mode === "run") drawHud();
     pBlob.visible = mode !== "menu" && P.visible && P.position.y > -.5;
-    if (pBlob.visible) { const hh = Math.max(0, P.position.y); pBlob.position.set(P.position.x, .03, P.position.z); pBlob.scale.setScalar(1 + hh * .25); pBlob.material.opacity = Math.max(.15, 1 - hh * .35); }
-    propTime.value = now; syncOwl(); cullChunks(); renderFrame();
+    if (pBlob.visible) { const hh = Math.max(0, P.position.y); pBlob.position.set(P.position.x, .128, P.position.z); pBlob.scale.setScalar(1 + hh * .25); pBlob.material.opacity = Math.max(.15, 1 - hh * .35); }
+    propTime.value = now; syncOwl(); syncBeast(S && S.q && S.q.obj); cullChunks(); renderFrame();
     perf(t);
   }
 
@@ -3014,8 +3103,8 @@ window.__boot = function () {
   if (window.visualViewport) visualViewport.addEventListener("resize", refit);
   if (window.ResizeObserver) new ResizeObserver(refit).observe(wrap);
 
-  applyGfx(false); choose(pick); renderMaps(); setMap(mapSel); reset(); resize(); $("mbest").textContent = best ? "Your best run: " + best.toLocaleString() + " m" : ""; requestAnimationFrame(frame); loadSkins();
-  window.__game = { get owlSkin() { return owlSkin; }, owl, owlRig, cam, lineup(z = -5.5) { obs.forEach(dropObs); obs = []; let i = -1; for (const t of ["crate", "limbo", "coral"]) { const m = takeObs(t); m.position.set(i * LW, 0, z); scene.add(m); obs.push({ m, lane: i++, type: t }); } S.inv = 0; mode = "still"; }, get S() { return S; }, get leg() { return leg; }, get legs() { return legs; }, get mode() { return mode; }, move, jump, slide, start, die, startQte, toMenu, pow, testPose(n, v) { S.h = n === "jump" ? 1 : n === "fall" ? .6 : 0; S.vy = n === "jump" ? 6 : -4; S.slide = n === "slide" ? 1 : 0; S.swing = n === "vine" ? 1 : 0; S.hangA = 0; S.t = v; S.landT = S.takeT = 9; S.inv = 0; if (n === "menu") { model.g.rotation.x = 0; model.g.position.y = 0; stance(model, v, true); } else pose(0); syncSkin(model); }, choose, setOutfit, models, props, gpu() { renderer.setRenderTarget(null); renderer.render(scene, cam); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }; }, get model() { return model; }, skins, get info() { return renderer.info.render; } };
+  applyGfx(false); choose(pick); renderMaps(); setMap(mapSel); reset(); resize(); recallPerf(); $("mbest").textContent = best ? "Your best run: " + best.toLocaleString() + " m" : ""; requestAnimationFrame(frame); loadSkins();
+  window.__game = { beast, renderer, scene, get warming() { return warmOn; }, perfSteps, get owlSkin() { return owlSkin; }, owl, owlRig, cam, lineup(z = -5.5) { obs.forEach(dropObs); obs = []; let i = -1; for (const t of ["crate", "limbo", "coral"]) { const m = takeObs(t); m.position.set(i * LW, 0, z); scene.add(m); obs.push({ m, lane: i++, type: t }); } S.inv = 0; mode = "still"; }, get S() { return S; }, get leg() { return leg; }, get legs() { return legs; }, get mode() { return mode; }, move, jump, slide, start, die, startQte, toMenu, pow, testPose(n, v) { S.h = n === "jump" ? 1 : n === "fall" ? .6 : 0; S.vy = n === "jump" ? 6 : -4; S.slide = n === "slide" ? 1 : 0; S.swing = n === "vine" ? 1 : 0; S.hangA = 0; S.t = v; S.landT = S.takeT = 9; S.inv = 0; if (n === "menu") { model.g.rotation.x = 0; model.g.position.y = 0; stance(model, v, true); } else pose(0); syncSkin(model); }, choose, setOutfit, models, props, gpu() { renderer.setRenderTarget(null); renderer.render(scene, cam); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }; }, get model() { return model; }, skins, get info() { return renderer.info.render; } };
 };
 if (window.THREE) window.__boot();
 </script>
