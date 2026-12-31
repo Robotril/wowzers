@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/basic_nz_shadows_disabled_blend_fog.gdshader" id="1_t3iof"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_t3iof")
+shader_parameter/u_color = Vector3(1, 0.301961, 0.368627)
+shader_parameter/u_op = 0.85
+shader_parameter/u_uvo = Vector2(0, 0)
+shader_parameter/u_uvs = Vector2(1, 1)

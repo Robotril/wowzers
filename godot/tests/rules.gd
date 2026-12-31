@@ -1,5 +1,5 @@
 extends Node
-# Plays the game by itself and checks the rules. Run: godot --headless --fixed-fps 60 --path godot res://tests/rules.tscn -- events|turns|shop|soak
+# Plays the game by itself and checks the rules. Run: godot --headless --fixed-fps 60 --path godot res://tests/rules.tscn -- events|turns|shop|hits|hearts|cards|bot|pickups|soak
 var g: Game
 var bad := 0
 func ok(what: String, good: bool) -> void:
@@ -10,13 +10,14 @@ func _ready() -> void:
 	Save.frozen = true; Save.lesson_done = true; Save.best = 20000; Save.owned = {}; seed(11)
 	g = load("res://main.tscn").instantiate(); add_child(g)
 	while g.ui.page != "home": await get_tree().process_frame
+	while not Later.core: await get_tree().process_frame
 	g.set_process(false)
 	for part in OS.get_cmdline_user_args(): call(part)
 	print("finished, wrong: ", bad); get_tree().quit(1 if bad else 0)
 func go(n: int) -> void:
 	for i in n: g.step(1.0 / 60)
 func fresh(th: String) -> void:
-	g.home(); Save.map = th; g.start(); g.s.owl_next = 1e9; g.s.boss_at = 1e9; g.s.q_at = 1e9; g.s.inv = 0
+	g.home(); Save.map = th; g.start(); g.s.owl_next = 1e9; g.s.boss_at = 1e9; g.s.q_at = 1e9; g.s.inv = 0; g.s.up_at = 1e9; Save.cards = 0
 func press(need: String) -> void:
 	match need:
 		"jump": g.jump()
@@ -31,7 +32,7 @@ func events() -> void:   # every event, from every lane: the shown move saves yo
 			var agree := true
 			for lane in [-1, 0, 1]:
 				for rep in 4:
-					fresh(th); g.s.dist = 60 + rep * 1500; g.s.target = lane; g.s.lane = lane; g.events.start(); var e := g.events.q
+					fresh(th); g.s.dist = 60 + rep * 1500; g.s.target = lane; g.s.lane = lane; g.s.hp = 1; g.events.start(); var e := g.events.q
 					if e.need in ["left", "right"]: agree = agree and (e.need == "left") == (e.side > 0) and e.need in g.ui.q_label.text
 					var side: bool = e.need in ["left", "right"]
 					if how == "away" and not side: continue
@@ -99,7 +100,7 @@ func hits() -> void:   # running into anything floors you, on every map: you go 
 		for type in ["crate", "limbo", "coral"]:
 			for fast in [0, 4000]:
 				for side in [0, 1]:   # straight on, or changing lanes into it
-					fresh(th); g.s.gap = .9; g.s.dist = fast; go(10); g.world.clear_near(-1e9); var o: Dictionary = g.world.take(type, 0, -14)
+					fresh(th); g.s.gap = .9; g.s.dist = fast; go(10); g.s.hp = 3; g.world.clear_near(-1e9); var o: Dictionary = g.world.take(type, 0, -14)
 					if side: g.s.lane = 1; g.s.target = 1
 					var through := 0.0; var fell := false; var n := 0; var up := 0; var pressed := false
 					while n < 400 and g.mode == "run":
@@ -113,5 +114,74 @@ func hits() -> void:   # running into anything floors you, on every map: you go 
 						elif fell: up += 1
 						if up > 20: break
 					if not fell and side: continue   # slipped in just behind it
-					if not fell or up < 20 or through > .15 or g.s.target != 1 or absf(g.s.gap - .5) > .2: out.append("%s %s %s fell=%s up=%d through=%.2f lane=%d gap=%.2f" % [type, "fast" if fast else "slow", "side" if side else "front", fell, up, through, g.s.target, g.s.gap])
+					if not fell or up < 20 or through > .15 or g.s.target != 1 or g.s.hp != 2 or absf(g.s.gap - .6) > .1: out.append("%s %s %s fell=%s up=%d through=%.2f lane=%d gap=%.2f" % [type, "fast" if fast else "slow", "side" if side else "front", fell, up, through, g.s.target, g.s.gap])
 		ok("hits on " + th + " " + "; ".join(out), out.is_empty())
+func hearts() -> void:   # an event with hearts to spare floors you, costs one heart and the run goes on. On the last heart it ends, and a phone card brings you back from every ending
+	for th in ["beach", "pigs", "street", "ocean", "junk", "wreck"]:
+		var good := 0; var n := 0
+		for lane in [-1, 0, 1]:
+			for rep in 4:
+				fresh(th); g.s.dist = 60 + rep * 1500; g.s.target = lane; g.s.lane = lane; g.events.start(); var k: String = g.events.q.kind
+				if k == "vine": continue
+				var d: float = g.s.dist; n += 1
+				for i in 420:
+					g.world.clear_near(-1e9); g.s.q_at = 1e9
+					if g.events.turning(): g.move(g.leg.allowed[0])
+					go(1)
+				var fine: bool = g.mode == "run" and g.s.hp == 2 and g.s.dist > d + 25 and not g.s.fall
+				good += int(fine)
+				if not fine: print("  ", th, " ", k, " mode ", g.mode, " hp ", g.s.hp, " fall ", g.s.fall)
+		ok("%s: knocked down by the event and running again %d of %d" % [th, good, n], good == n)
+func cards() -> void:
+	for k in Data.JOKES:
+		fresh("street" if k == "car" else "forest" if k == "vine" else "beach"); Save.cards = 1; go(30); g.world.clear_near(-1e9)
+		if k in ["owl", "wall", "sea"]: g.events.die(k)
+		else:
+			g.s.hp = 1
+			for i in 40:
+				g.s.dist = 60 + i * 97; g.events.clear(); g.events.start(k)
+				if g.events.q and g.events.q.kind == k: break
+			if g.events.q == null or g.events.q.kind != k: continue
+		var seen := false; var d := -1.0
+		for i in 1200:
+			if g.mode == "dying": seen = true
+			elif seen and d < 0: d = g.s.dist
+			if seen and g.mode == "run" and g.events.turning(): g.move(g.leg.allowed[0])
+			if d >= 0 and g.s.dist > d + 20: break
+			go(1)
+		ok("phone card after " + k, seen and g.mode == "run" and Save.cards == 0 and g.s.hp == 3 and g.s.dist > d + 3)
+func pickups() -> void:
+	for k in Data.UPS:
+		fresh("beach"); g.world.clear_near(-1e9); g.world.clear_coins(-1e9); g.s.hp = 2; g.world.add_up(0, -12, k); var b: float = g.s.bonus; var d0: float = g.s.dist; go(90); var s := g.s
+		ok("pick up " + k, s.hp == 3 if k == "salad" else s.x2 > 10 and s.bonus - b > (s.dist - d0) * .4 if k == "colada" else s.mag > 8 if k == "magnet" else Save.cards == 1)
+	Save.cards = 0; var got := {}; fresh("beach"); g.s.up_at = 0
+	for i in 60 * 60:
+		g.s.inv = 1; go(1)
+		got[g.s.up_at] = true
+		if g.events.turning(): g.move(g.leg.allowed[0])
+	ok("pickups on the road: %d in %d m" % [got.size(), g.s.dist], got.size() >= 3 and got.size() < 12)
+func bot() -> void:   # plays whole runs by the rules, looking at every hit: was something really there? And is there always a coin trail?
+	for sd in [3, 4, 5, 6]:
+		seed(sd); fresh("mix"); var s := g.s; s.owl_next = 8; s.boss_at = 900; s.q_at = 120; s.up_at = 100; var phantom := 0; var hits_ := 0; var gapd := 0.0; var worst := 0.0; var coins0 := 0; var hp: int = s.hp; var through := 0; var got := {}
+		for i in 60 * 75:
+			if g.mode != "run": g.mode = "run"; break
+			if s.hp < 2: s.hp = 3; hp = 3
+			if g.events.turning(): g.move(g.leg.allowed[0])
+			elif g.events.prompting(): press(g.events.q.need)
+			elif i % 6 == 0 and not s.fall:
+				var near: Array = g.world.obs.filter(func(o): return o.m.position.z < -1 and o.m.position.z > -maxf(9, s.v * .55) and o.lane == roundi(s.target) and not o.hit)
+				if near and randf() < .93:
+					var o: Dictionary = near[0]
+					if o.type == "crate": if o.m.position.z > -s.v * .3: g.jump()
+					elif o.type == "limbo": if o.m.position.z > -s.v * .3: g.slide()
+					else: press("left" if o.lane > -1 and randf() < .5 or o.lane == 1 else "right")
+				elif not near:
+					var c: Array = g.world.coins.filter(func(q): return q.got < 0 and q.z < -6 and q.z > -14)
+					if c: var l := roundi(c[0].x / Data.LW); if l != roundi(s.target): press("left" if l < s.target else "right")
+			var was_fall: bool = not s.fall.is_empty(); go(1)
+			if not s.fall.is_empty() and not was_fall:
+				hits_ += 1; var real: bool = (s.fall.o and absf(s.fall.o.m.position.z) < 2.5) or g.world.obs.any(func(o): return o.hit and absf(o.m.position.z) < 3) or (g.events.q and g.events.q.hurt) or (g.owl.position.distance_to(g.me.position) < 2.6)
+				if not real: phantom += 1; print("  nothing there at ", s.dist, " owl ", g.owl.position, " st ", s.owl_st)
+			var cn: Array = g.world.coins.filter(func(q): return q.got < 0 and q.z < 0 and q.z > -30).map(func(q): return -q.z)
+			if s.hang != s.hang and not g.events.q and g.world.corner_z() < -34 and s.leg_t + 1.5 < s.t: cn.append(0.0); cn.append(30.0); cn.sort(); for j in cn.size() - 1: worst = maxf(worst, cn[j + 1] - cn[j])
+		ok("run %d: %d m, %d hits, %d of them phantom, widest coin gap %.0f m, %d coins" % [sd, s.dist, hits_, phantom, worst, s.coins], phantom == 0 and worst < 16)

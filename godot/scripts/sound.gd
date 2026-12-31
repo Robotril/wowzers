@@ -7,13 +7,14 @@ const TRACKS := ["steel-pan-sunrise", "soca-shoreline", "sunset-marimba", "junka
 const FADE := 5.0
 var bank := {}; var pool: Array[AudioStreamPlayer] = []; var at := 0
 var decks: Array[AudioStreamPlayer] = []; var level := [0.0, 0.0]; var on := -1; var order := []; var left := 0.0; var now_playing := ""; var duck_to := 1.0; var duck_t := 0.0; var duck_k := 1.0; var started := false
-var beds := {}; var ev := 1.0; var beat := 0.0; var beat_i := 0; var last_creep := -99.0; var clock := 0.0
+var beds := {}; var ev := 1.0; var beat := 0.0; var beat_i := 0; var last_creep := -99.0; var clock := 0.0; var songs: JavaScriptObject
 
 func _ready() -> void:
 	for f in ["thud", "skid", "chomp", "whoosh", "ok", "snap", "honk", "hop", "land", "swish", "swoosh", "nm", "heart", "chime", "screech", "dive", "kick", "tom", "cow", "whistle", "drip", "frog", "cricket", "bubble", "horn", "growl", "squeal", "crack", "ooh", "pop", "coin", "ding", "fanfare", "hoot"]: bank[f] = [load(S + f + ".wav"), 1.0]
 	for f in FILES: bank[f] = [load(S + FILES[f][0]), FILES[f][1]]
 	for f in ["sand", "wood", "road"]: bank["step_" + f] = [load(S + "step_" + f + ".mp3"), 1.0]
 	for f in Data.KNOCK.values() + ["body"]: bank["hit_" + f] = [load(S + "hit_" + f + ".mp3"), .8 if f == "body" else 1.0]
+	for i in range(1, 5): bank["say_%d" % i] = [load(S + "say_%d.mp3" % i), 1.0]
 	bank.creep = [load(S + "owl-creep.mp3"), .85]
 	for i in 20: var p := AudioStreamPlayer.new(); p.bus = &"Sfx"; add_child(p); pool.append(p)
 	for i in 2: var p := AudioStreamPlayer.new(); p.bus = &"Music"; add_child(p); decks.append(p)
@@ -22,8 +23,10 @@ func _ready() -> void:
 		if st is AudioStreamMP3: st.loop = true
 		elif st is AudioStreamWAV: st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = int(st.get_length() * st.mix_rate)
 		p.stream = st; p.volume_db = -80; add_child(p); beds[b] = [p, 0.0]
+	if OS.has_feature("web"): songs = JavaScriptBridge.get_interface("songs")   # in a browser the page itself streams the music, see web/shell.html
 	volumes()
 func volumes() -> void:
+	if songs: songs.volume(0.0 if Save.muted else Save.music * Save.music * .8 * duck_k)
 	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(.0001, 0.0 if Save.muted else Save.sfx))); AudioServer.set_bus_volume_db(2, linear_to_db(maxf(.0001, 0.0 if Save.muted else Save.music * Save.music * .8 * duck_k)))
 func play(k: String, vol := 1.0, pitch := 1.0) -> void:
 	if Save.muted or not started or not bank.has(k): return
@@ -40,7 +43,8 @@ func begin() -> void:   # the first tap starts the sound; browsers don't allow i
 	started = true
 	for b in beds:
 		beds[b][0].play()
-	deck(0, .3)
+	if songs: songs.begin()
+	else: deck(0, .3)
 func duck(to := .45, secs := 1.6) -> void: duck_to = to; duck_t = secs
 func next() -> String:
 	if order.is_empty():

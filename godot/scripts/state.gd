@@ -8,3 +8,4 @@ var lane_t := -9.0; var slide_t := -9.0; var step_ph := 0; var hb_t := 0.0; var 
 var owl_st := "chase"; var owl_t := 0.0; var owl_next := 11 + randf() * 5; var owl_lane := 0; var owl_hit := false; var owl_whistle := false; var boss := {}; var boss_at := 2000.0
 var fall := {}; var want := Callable(); var ramp := 0.0
 var cyc := .05; var coins := 0; var coin_t := -9.0; var coin_run := 0; var coin_lane := 0; var next_theme := "beach"
+var hp := 3; var x2 := 0.0; var mag := 0.0; var up_at := 120 + randf() * 60; var killer := ""

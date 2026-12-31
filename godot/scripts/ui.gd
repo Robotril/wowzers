@@ -2,7 +2,7 @@ class_name UI
 extends Control
 # Every screen: home, the run, prompts, game over and the side boards. Sizes are in rem, like the original page, so it all grows with the screen.
 const INK := Color("0b2340"); const AQUA := Color("0f8fa6"); const DEEP := Color("0d5f86"); const GOLD := Color("ffc93c"); const PINK := Color("ff7a3d"); const PALE := Color("d6f1f4"); const SEG := Color("17395c")
-const ICONS := {"left": '<path d="M15 5l-7 7 7 7"/>', "right": '<path d="M9 5l7 7-7 7"/>', "up": '<path d="M12 19V5M5 12l7-7 7 7"/>', "down": '<path d="M12 5v14M5 12l7 7 7-7"/>', "sound": '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>', "mute": '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>', "split": '<path d="M12 21v-7M12 14L6 8M12 14l6-6M6 8H3V5M6 8V5H3M18 8h3V5M18 8V5h3"/>', "trophy": '<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4.5a3 3 0 003.5 4M16 6h3.5A3 3 0 0116 10M12 13v4M8.5 20h7M10 17h4"/>', "gear": '<path stroke-linejoin="round" d="M19.0 10.4L22.1 10.4L22.1 13.6L19.0 13.6L18.1 15.8L20.3 18.0L18.0 20.3L15.8 18.1L13.6 19.0L13.6 22.1L10.4 22.1L10.4 19.0L8.2 18.1L6.0 20.3L3.7 18.0L5.9 15.8L5.0 13.6L1.9 13.6L1.9 10.4L5.0 10.4L5.9 8.2L3.7 6.0L6.0 3.7L8.2 5.9L10.4 5.0L10.4 1.9L13.6 1.9L13.6 5.0L15.8 5.9L18.0 3.7L20.3 6.0L18.1 8.2z"/><circle cx="12" cy="12" r="3"/>', "owl": '<path d="M6 4l2.5 3h7L18 4v9a6 6 0 01-12 0z"/><circle cx="9.5" cy="11" r="1.8"/><circle cx="14.5" cy="11" r="1.8"/><path d="M11 14.5l1 1.2 1-1.2"/>', "flag": '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', "lock": '<path d="M5 11h14v9H5zM8 11V8a4 4 0 018 0v3"/>', "x": '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>'}
+const ICONS := {"heart": '<path d="M12 20.5C5 15 3 12 3 8.7A4.7 4.7 0 0112 6.5a4.7 4.7 0 019 2.2c0 3.3-2 6.3-9 11.8z"/>', "card": '<path stroke-linejoin="round" d="M3 6h18v12H3zM3 10h18M7 14.5h4"/>', "magnet": '<path d="M5 4v8a7 7 0 0014 0V4M5 8h4M15 8h4M9 4v8a3 3 0 006 0V4M5 4h4M15 4h4"/>', "left": '<path d="M15 5l-7 7 7 7"/>', "right": '<path d="M9 5l7 7-7 7"/>', "up": '<path d="M12 19V5M5 12l7-7 7 7"/>', "down": '<path d="M12 5v14M5 12l7 7 7-7"/>', "sound": '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>', "mute": '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>', "split": '<path d="M12 21v-7M12 14L6 8M12 14l6-6M6 8H3V5M6 8V5H3M18 8h3V5M18 8V5h3"/>', "trophy": '<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4.5a3 3 0 003.5 4M16 6h3.5A3 3 0 0116 10M12 13v4M8.5 20h7M10 17h4"/>', "gear": '<path stroke-linejoin="round" d="M19.0 10.4L22.1 10.4L22.1 13.6L19.0 13.6L18.1 15.8L20.3 18.0L18.0 20.3L15.8 18.1L13.6 19.0L13.6 22.1L10.4 22.1L10.4 19.0L8.2 18.1L6.0 20.3L3.7 18.0L5.9 15.8L5.0 13.6L1.9 13.6L1.9 10.4L5.0 10.4L5.9 8.2L3.7 6.0L6.0 3.7L8.2 5.9L10.4 5.0L10.4 1.9L13.6 1.9L13.6 5.0L15.8 5.9L18.0 3.7L20.3 6.0L18.1 8.2z"/><circle cx="12" cy="12" r="3"/>', "owl": '<path d="M6 4l2.5 3h7L18 4v9a6 6 0 01-12 0z"/><circle cx="9.5" cy="11" r="1.8"/><circle cx="14.5" cy="11" r="1.8"/><path d="M11 14.5l1 1.2 1-1.2"/>', "flag": '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', "lock": '<path d="M5 11h14v9H5zM8 11V8a4 4 0 018 0v3"/>', "x": '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>'}
 class Art extends Control:   # a control that draws itself with a function
 	var f: Callable
 	func _init(fn := Callable()) -> void: f = fn; mouse_filter = MOUSE_FILTER_IGNORE
@@ -10,8 +10,8 @@ class Art extends Control:   # a control that draws itself with a function
 		if f:
 			f.call(self)
 var g: Game; var rem := 16.0; var W := 390.0; var H := 844.0; var wide := false; var short := false; var touch := false; var page := ""; var root := Control.new(); var icons := {}; var sf := 1.0
-var spicy: Font = load("res://assets/fonts/spicy-rice.woff2"); var bold: Font = load("res://assets/fonts/overlock-black.woff2"); var fonts := {}
-var hud: Control; var menu: Control; var dlg: Control; var panel: Control; var panel_kind := ""; var cover: Control; var fxl: Control
+var spicy: Font = load("res://assets/fonts/spicy-rice.ttf"); var bold: Font = load("res://assets/fonts/overlock-black.ttf"); var fonts := {}
+var hud: Control; var menu: Control; var dlg: Control; var panel: Control; var panel_kind := ""; var cover: Control; var fxl: Control; var life_a: Art; var boost_a: Art; var boost_on := false; var solids := {}
 var d_num: Label; var d_m: Label; var d_best: Label; var bar: Art; var close := .4; var coin_box: Control; var coin_n: Label; var zone_l: Label; var hint_l: Label; var nm_l: Label; var qte: Control; var q_label: Label; var q_key: Label; var q_ring: Art; var q_icon: TextureRect; var q_p := 0.0; var q_ok := false; var cue_a: Art; var cue_k := ""
 var name_l: Label; var dots: Control; var pic: TextureRect; var purse_l: Label; var buy_b: Button; var map_b: Button; var go: Control; var play_b: Button; var streaks: ColorRect; var burst: ColorRect; var pow_a: Art; var last_d := 0; var coin_c := 0; var last_over := []; var tw := {}; var worn := ""
 
@@ -21,7 +21,7 @@ func fit() -> void:   # any change of screen size lays everything out again
 	sf = 1.0
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		sf = maxf(1, DisplayServer.screen_get_scale())
-	w.content_scale_factor = sf; W = w.size.x / sf; H = w.size.y / sf; rem = clampf(7 + minf(W, H) * .015, 16, 36); wide = W / H >= 1.1; short = H <= 560; icons.clear(); fonts.clear(); build()
+	w.content_scale_factor = sf; W = w.size.x / sf; H = w.size.y / sf; rem = clampf(7 + minf(W, H) * .015, 16, 36); wide = W / H >= 1.1; short = H <= 560; icons.clear(); solids.clear(); fonts.clear(); build()
 func R(x: float) -> float: return x * rem
 
 # ---------- small building blocks ----------
@@ -55,6 +55,11 @@ func icon(n: String, px: float, col := Color.WHITE, sw := 2.6) -> Texture2D:
 	if not icons.has(k):
 		var im := Image.new(); var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#%s" stroke-width="%s" stroke-linecap="square" stroke-linejoin="miter">%s</svg>' % [col.to_html(false), sw, ICONS[n]]; im.load_svg_from_string(svg, maxf(.1, px * sf / 24.0)); icons[k] = ImageTexture.create_from_image(im)
 	return icons[k]
+func solid(n: String, px: float, fill: Color) -> Texture2D:   # the same icon, filled in and with a dark edge
+	var k := "%s%d%s" % [n, px, fill]
+	if not solids.has(k):
+		var im := Image.new(); im.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="-2 -2 28 28" fill="#%s" stroke="#0b2340" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">%s</svg>' % [fill.to_html(false), ICONS[n]], maxf(.1, px * sf / 28.0)); solids[k] = ImageTexture.create_from_image(im)
+	return solids[k]
 func pict(n: String, size: float, col := Color.WHITE, sw := 2.6) -> TextureRect: var t := TextureRect.new(); t.texture = icon(n, R(size), col, sw); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.custom_minimum_size = Vector2.ONE * R(size); t.mouse_filter = MOUSE_FILTER_IGNORE; return t
 func box(col: Color, r: float, border := 0.0, bc := INK) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
@@ -124,11 +129,11 @@ func build() -> void:
 	if was_panel: open_panel(was_panel)
 func build_hud() -> void:
 	hud = layer(); hud.visible = false; var fs := clampf(W * .07 / rem, 2.1, 3.1); d_num = put(text("0", fs, true, .14), hud, 16, 12 - R(fs) * .08, 10, R(fs) * 1.1); d_m = put(text("m", fs * .5, true, .14), hud, 0, 0, 10, R(fs) * .5); d_num.position.y = 12 - R(fs) * .13; d_num.reset_size(); d_m.reset_size(); d_m.position.y = d_num.position.y + base(d_num) - base(d_m)
-	coin_box = hbox(.4); put(coin_box, hud, 16, 12 + R(fs) + R(.35), 100, R(1.5)); coin_box.add_child(coin_art(1.35)); coin_n = text("0", 1.35, false, .2); coin_box.add_child(coin_n); coin_box.visible = false
-	d_best = put(text("Best " + Data.commas(Save.best) + " m" if Save.best else "", 1, false, .22), hud, 16, 0, 200, R(1.2)); bar = Art.new(draw_bar); put(bar, hud, 16, 0, R(9.5), R(1.4)); lay_hud()
+	life_a = put(Art.new(draw_life), hud, 16, 12 + R(fs) + R(.3), R(11), R(2)); coin_box = hbox(.4); put(coin_box, hud, 16, 12 + R(fs) + R(2.45), 100, R(1.5)); coin_box.add_child(coin_art(1.35)); coin_n = text("0", 1.35, false, .2); coin_box.add_child(coin_n); coin_box.visible = false
+	d_best = put(text("Best " + Data.commas(Save.best) + " m" if Save.best else "", 1, false, .22), hud, 16, 0, 200, R(1.2)); bar = Art.new(draw_bar); put(bar, hud, 16, 0, R(9.5), R(1.4)); boost_a = put(Art.new(draw_boosts), hud, 16, 0, R(7), R(2.4)); lay_hud()
 	var mb := round_btn("mute" if Save.muted else "sound", 3, func(): Save.muted = not Save.muted; Sound.volumes(); hud.get_node("mute").icon = icon("mute" if Save.muted else "sound", R(1.25)), 2.6); mb.name = "mute"; mb.focus_mode = FOCUS_NONE; put(mb, hud, W - 12 - R(3), 12, R(3), R(3))
-	zone_l = put(para(text("", clampf(W * .066 / rem, 1.8, 3.2), true, .14), W - 32, true), hud, 16, maxf(H * .15, R(8.8)), W - 32, R(3)); zone_l.modulate.a = 0
-	hint_l = put(para(text("", clampf(W * .065 / rem, 1.7, 2.8), true, .16), W - R(2), true), hud, R(1), H * .82 - R(5), W - R(2), R(5)); hint_l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	zone_l = put(para(text("", clampf(W * .066 / rem, 1.8, 3.2), true, .14), W - 32, true), hud, 16, maxf(H * .2, R(14.4)), W - 32, R(3)); zone_l.modulate.a = 0
+	hint_l = put(para(text("", clampf(W * .065 / rem, 1.7, 2.8), true, .16), W - R(2), true), hud, R(1), H * .82 - R(9), W - R(2), R(9)); hint_l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	nm_l = put(para(text("", clampf(W * .05 / rem, 1.4, 2.2), true, .16, GOLD), W, true), hud, 0, H * .34, W, R(3)); nm_l.modulate.a = 0
 	var rs := clampf(W * .23, 96, 132); var ls := clampf(W * .08 / rem, 2, 3.4); qte = Control.new(); qte.mouse_filter = MOUSE_FILTER_IGNORE; var qh := rs + R(.5) * 2 + R(ls) + R(1.4); put(qte, hud, 0, maxf(H * .29, R(8)) - qh / 2, W, qh); qte.visible = false
 	q_ring = Art.new(func(c: Art) -> void:
@@ -143,11 +148,30 @@ func build_hud() -> void:
 func base(l: Label) -> float: return l.get_theme_font("font").get_ascent(l.get_theme_font_size("font_size"))
 func lay_hud() -> void:   # the best score and the chase line sit under the coins once you have some
 	var fs := clampf(W * .07 / rem, 2.1, 3.1)
-	var y := 12 + R(fs) + (R(1.9) if coin_box.visible else 0.0)
+	var y := 12 + R(fs) + R(2.4) + (R(1.7) if coin_box.visible else 0.0)
 	d_best.position.y = y
 	if Save.best:
 		y += R(1.35)
-	bar.position.y = y + R(.6)
+	bar.position.y = y + R(.6); boost_a.position.y = bar.position.y + R(3.1)
+func draw_life(c: Art) -> void:   # hearts, then the phone cards you hold
+	if not g.s: return
+	var z := R(1.95)
+	for i in Data.HP:
+		var on := i < g.s.hp; var k := z if on else z * .86; c.draw_texture_rect(solid("heart", z, Color("ff4d5e") if on else Color("2a4560")), Rect2(Vector2(i * R(1.92) + (z - k) / 2 - R(.12), (z - k) / 2), Vector2.ONE * k), false, Color(1, 1, 1, 1.0 if on else .75))
+	if Save.cards:
+		var x := Data.HP * R(1.92) + R(.5); c.draw_texture_rect(solid("card", z, Color("58cfc4")), Rect2(x, 0, z, z), false); var nf := roundi(R(1.35)); var at := Vector2(x + z + R(.2), R(1.42)); c.draw_string_outline(bold, at, str(Save.cards), 0, -1, nf, roundi(nf * .22), INK); c.draw_string(bold, at, str(Save.cards), 0, -1, nf)
+func life(hit := false) -> void:
+	if not is_instance_valid(life_a): return
+	life_a.queue_redraw()
+	if hit: var t := anim(life_a); life_a.position.x = 16; t.tween_property(life_a, "position:x", 11.0, .07); t.tween_property(life_a, "position:x", 20.0, .1); t.tween_property(life_a, "position:x", 16.0, .12)
+func draw_boosts(c: Art) -> void:   # what is running, and how much of it is left
+	var x := 0.0; var sz := Vector2(R(3), R(2.3))
+	for b in [["x2", g.s.x2 / Data.UPS.colada], ["magnet", g.s.mag / Data.UPS.magnet]]:
+		if b[1] <= 0: continue
+		c.draw_style_box(box(INK, R(.7)), Rect2(Vector2(x, 0), sz)); c.draw_style_box(box(GOLD, R(.17)), Rect2(x + R(.4), sz.y - R(.5), (sz.x - R(.8)) * b[1], R(.32)))
+		if b[0] == "x2": var fz := roundi(R(1.35)); var w := disp(fz).get_string_size("x2", 0, -1, fz).x; c.draw_string(disp(fz), Vector2(x + (sz.x - w) / 2, R(1.42)), "x2", 0, -1, fz, GOLD)
+		else: c.draw_texture_rect(icon("magnet", R(1.4)), Rect2(x + (sz.x - R(1.4)) / 2, R(.18), R(1.4), R(1.4)), false)
+		x += sz.x + R(.5)
 func draw_bar(c: Art) -> void:   # the chase: the Chickcharney slides along the line towards your flag
 	var w := R(9.5) - R(1.6)
 	var y := R(.4)
@@ -285,7 +309,7 @@ func run() -> void:
 	if dlg:
 		dlg.queue_free()
 		dlg = null
-	menu.visible = false; hud.visible = true; qte.visible = false; coin_c = 0; coin_box.visible = false; nm_l.modulate.a = 0; hint_l.text = ""; d_best.text = "Best " + Data.commas(Save.best) + " m" if Save.best else ""; lay_hud(); get_viewport().gui_release_focus()
+	menu.visible = false; hud.visible = true; qte.visible = false; coin_c = 0; coin_box.visible = false; nm_l.modulate.a = 0; hint_l.text = ""; life(); boost_a.queue_redraw(); d_best.text = "Best " + Data.commas(Save.best) + " m" if Save.best else ""; lay_hud(); get_viewport().gui_release_focus()
 func score(d: int, c: float) -> void:
 	if d != last_d or d_num.text == "0": last_d = d; d_num.text = str(d); var fs := d_num.get_theme_font_size("font_size"); d_m.position.x = 16 + d_num.get_theme_font("font").get_string_size(d_num.text, 0, -1, fs).x + fs * .1
 	if absf(c - close) > .004: close = lerpf(close, c, .2); bar.queue_redraw()
@@ -366,8 +390,9 @@ func over(d: int, was: int, opened: Array, fresh := true) -> void:
 	menu.visible = false
 	if dlg:
 		dlg.queue_free()
-	dlg = layer(); dlg.mouse_filter = MOUSE_FILTER_STOP; var sh := ColorRect.new(); sh.color = Color(.024, .07, .094, .45); sh.size = Vector2(W, H); sh.mouse_filter = MOUSE_FILTER_IGNORE; dlg.add_child(sh); var w := minf(R(30), W - R(2)); var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", pad(box(INK, R(1.8)), R(1.6), R(.9 if short else 1.6), R(1.6), R(1.5 if short else 2.1))); dlg.add_child(p); var v := vbox(0); p.add_child(v); var iw := w - R(3.2)
-	if fresh: dlg.set_meta("joke", Data.JOKES[g.events.kind][1].pick_random()); last_joke = dlg.get_meta("joke")
+	dlg = layer(); dlg.mouse_filter = MOUSE_FILTER_STOP; var sh := ColorRect.new(); sh.color = Color(.024, .07, .094, .45); sh.size = Vector2(W, H); sh.mouse_filter = MOUSE_FILTER_IGNORE; dlg.add_child(sh); var side := W >= H; var tiny := not side and H <= 640; var tot := minf(R(52 if short else 60), W - R(2)) if side else 0.0; var w := tot * (.57 if short else .48) if side else minf(R(30), W - R(2)); var frame := Panel.new(); frame.add_theme_stylebox_override("panel", box(INK, R(1.8))); dlg.add_child(frame); var img := TextureRect.new(); img.name = "art"; img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; img.mouse_filter = MOUSE_FILTER_IGNORE; frame.add_child(img); show_art(img, g.events.kind); var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", pad(StyleBoxFlat.new(), R(1.6), R(.9 if short or tiny else 1.3), R(1.6), R(1.2 if short or tiny else 1.8))); p.get_theme_stylebox("panel").bg_color = Color.TRANSPARENT; frame.add_child(p); var v := vbox(0); p.add_child(v); var iw := w - R(3.2)
+	if tiny: short = true
+	if fresh: dlg.set_meta("joke", Data.HITJOKE[g.s.killer] if g.events.kind == "owl" and Data.HITJOKE.has(g.s.killer) else Data.JOKES[g.events.kind][1].pick_random()); last_joke = dlg.get_meta("joke")
 	v.add_child(para(text(Data.JOKES[g.events.kind][0], 2.0 if short else clampf(W * .086 / rem, 1.9, 3.3)), iw)); v.add_child(gap(.5)); v.add_child(para(text(last_joke, 1.15, false), iw)); v.add_child(gap(.5 if short else 1.0))
 	var st := hbox(.4); var ns := 3.2 if short else clampf(W * .18 / rem, 4, 5.8); var n := text("0", ns); st.add_child(n); var u := text("m", 1.15, false); u.size_flags_vertical = SIZE_SHRINK_END; n.resized.connect(func(): u.custom_minimum_size.y = u.get_theme_font("font").get_height(u.get_theme_font_size("font_size")) + n.get_theme_font("font").get_descent(n.get_theme_font_size("font_size")) * .75; u.vertical_alignment = VERTICAL_ALIGNMENT_TOP); st.add_child(u); var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL; st.add_child(sp); var bv := vbox(0); bv.size_flags_vertical = SIZE_SHRINK_END; var bl := text("Your best", 1.15, false); bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; bv.add_child(bl); var bh := hbox(.3); bh.alignment = BoxContainer.ALIGNMENT_END; bh.add_child(text(Data.commas(Save.best), 1.5)); var bm := text("m", 1.15, false); bm.size_flags_vertical = SIZE_SHRINK_END; bh.add_child(bm); bv.add_child(bh); st.add_child(bv); v.add_child(st); v.add_child(gap(.8))
 	var can := ""
@@ -383,18 +408,30 @@ func over(d: int, was: int, opened: Array, fresh := true) -> void:
 				note.call("Run %s m to open %s.%s" % [Data.commas(m[2]), Data.THEMES[m[0]].name, " %s m short this time." % Data.commas(m[2] - d) if d >= Save.best else ""], SEG, Color.WHITE)
 				break
 	v.add_child(gap(.8 if short else 1.5)); var row := hbox(.8); var fs := clampf(W * .058 / rem, 1.4, 1.8); var hw := R(1.3) * 2 + disp(R(1.4)).get_string_size("Home", 0, -1, roundi(R(1.4))).x; var ag := big("Run again", fs, func(): g.start(true)); ag.custom_minimum_size = Vector2(iw - R(.8) - hw, R(3.5 if short else 4.3)); row.add_child(ag); var hm := button(Color.WHITE, PALE, R(3), g.home, .97); style(hm, R(1.4), true); ink(hm, INK); hm.text = "Home"; hm.custom_minimum_size = Vector2(hw, 0); row.add_child(hm); v.add_child(row)
-	p.size = Vector2(w, 0)
+	if tiny: short = false
+	p.size = Vector2(w, 0); frame.position.y = -H * 3
 	await get_tree().process_frame
 	if not is_instance_valid(p):
 		return
-	p.reset_size()
-	var y := maxf(4, (H - p.size.y) / 2)
-	p.position = Vector2((W - p.size.x) / 2, y)
+	p.reset_size(); var ih := 0.0
+	if side: frame.size = Vector2(tot, maxf(p.size.y, tot * .52 * .72 if not short else 0.0)); p.position = Vector2(tot - w, (frame.size.y - p.size.y) / 2); crop(img, Vector2(tot - w, frame.size.y), Vector4(1, 0, 0, 1))
+	else: ih = clampf(minf(w / 1.5, H - p.size.y - R(1)), H * .15, H * .38); frame.size = Vector2(w, p.size.y + ih); p.position = Vector2(0, ih); crop(img, Vector2(w, ih), Vector4(1, 1, 0, 0))
+	var box_: Control = frame; var fitk := minf(1, (H - 8) / box_.size.y); box_.scale = Vector2.ONE * fitk; var y := (H - box_.size.y * fitk) / 2
+	box_.position = Vector2((W - box_.size.x * fitk) / 2, y)
 	if not touch:
 		ag.grab_focus()
 	if not fresh: n.text = Data.commas(d); return
-	p.position.y = -p.size.y - 20; anim(p).tween_property(p, "position:y", y, .45); n.custom_minimum_size.x = n.get_theme_font("font").get_string_size(Data.commas(d), 0, -1, n.get_theme_font_size("font_size")).x; anim(n).set_trans(Tween.TRANS_QUART).tween_method(func(x: float): n.text = Data.commas(roundi(x)), 0.0, float(d), .9)
+	box_.position.y = -box_.size.y - 20; anim(box_).tween_property(box_, "position:y", y, .45); n.custom_minimum_size.x = n.get_theme_font("font").get_string_size(Data.commas(d), 0, -1, n.get_theme_font_size("font_size")).x; anim(n).set_trans(Tween.TRANS_QUART).tween_method(func(x: float): n.text = Data.commas(roundi(x)), 0.0, float(d), .9)
 var last_joke := ""
+func crop(t: TextureRect, sz: Vector2, corners: Vector4) -> void:   # fill the space with the middle of the picture; corners: which ones are round (top left, top right, bottom right, bottom left)
+	t.position = Vector2.ZERO; t.size = sz; t.stretch_mode = TextureRect.STRETCH_SCALE; var m := ShaderMaterial.new()
+	m.shader = g.world.code("shader_type canvas_item;\nuniform vec2 sz; uniform float r; uniform vec4 cn; uniform vec2 crop; varying vec2 q;\nvoid fragment() { vec2 p = UV * sz; float k = UV.y < 0.5 ? (UV.x < 0.5 ? cn.x : cn.y) : (UV.x < 0.5 ? cn.w : cn.z); vec2 a = abs(p - sz * 0.5) - (sz * 0.5 - r * k); float d = length(max(a, 0.0)) - r * k; vec4 c = texture(TEXTURE, vec2(0.5, 0.5 - (1.0 - crop.y) * 0.3) + (UV - 0.5) * crop * 0.975); COLOR = vec4(c.rgb, c.a * (1.0 - smoothstep(-1.0, 0.0, d) * step(0.5, k))); }")
+	m.set_shader_parameter("sz", sz); m.set_shader_parameter("r", R(1.8)); m.set_shader_parameter("cn", corners); var a := sz.x / sz.y; m.set_shader_parameter("crop", Vector2(minf(1, a / 1.5), minf(1, 1.5 / a))); t.material = m
+func show_art(t: TextureRect, k: String) -> void:
+	for i in 200:   # it may still be on its way
+		if not is_instance_valid(t): return
+		if Later.pics.get(k): t.texture = Later.pics[k]; return
+		await get_tree().create_timer(.05).timeout
 
 # ---------- side boards: the route, records, settings ----------
 func panel_open() -> bool: return panel != null
@@ -531,7 +568,10 @@ func settings_board(v: Control, iw: float) -> void:
 		hb.add_child(rr)
 		v.add_child(hb)
 		v.add_child(gap(.4))
-	v.add_child(gap(.5)); v.add_child(para(text("The bird behind you is a Chickcharney, the red-eyed creature of Andros folklore. Every tumble lets it gain on you.", .95, false, 0, PALE), iw))
+	v.add_child(gap(.6))
+	for r in [["Conch salad", "Gives a heart back"], ["Piña colada", "Double score for 12 seconds"], ["Magnet", "Pulls coins in for 10 seconds"], ["Phone card", "An extra life. Very rare, and it keeps until you need it"]]:
+		var hb := hbox(1); var l := text(r[0], 1.05, false); l.custom_minimum_size.x = R(9.4); l.size_flags_vertical = SIZE_SHRINK_BEGIN; hb.add_child(l); var rr := para(text(r[1], 1.05, false), 10); rr.size_flags_horizontal = SIZE_EXPAND_FILL; hb.add_child(rr); v.add_child(hb); v.add_child(gap(.4))
+	v.add_child(gap(.5)); v.add_child(para(text("The bird behind you is a Chickcharney, the red-eyed creature of Andros folklore. Every hit costs a heart, and the fewer you have the closer it runs.", .95, false, 0, PALE), iw))
 	v.add_child(gap(.9))
 	var pb := seg("Practice the moves again", false, func(): Save.lesson_done = false; Save.store(); close_panel())
 	pb.size_flags_horizontal = SIZE_SHRINK_BEGIN
@@ -540,6 +580,9 @@ func settings_board(v: Control, iw: float) -> void:
 	v.add_child(pb); v.add_child(gap(1)); v.add_child(para(text("Music and sound effects made with ElevenLabs. Running, jumping and tumbling from Mixamo motion capture. Lettering: Spicy Rice by Astigmatic and Overlock by Dario Manuel Muhafara, SIL Open Font License. Made with Godot Engine.", .95, false, 0, PALE), iw))
 func has_focus_ui() -> bool: return get_viewport().gui_get_focus_owner() != null
 func on_button(at: Vector2) -> bool: return hud.visible and hud.get_node("mute").get_global_rect().has_point(at)
+func loaded() -> void:   # the loading cover comes off
+	if cover: var c := cover; cover = null; c.queue_free()
 func _process(_dt: float) -> void:
+	if page == "run" and g.s and (g.s.x2 > 0 or g.s.mag > 0 or boost_on): boost_on = g.s.x2 > 0 or g.s.mag > 0; boost_a.queue_redraw()
 	if cue_a and cue_a.visible:
 		cue_a.queue_redraw()

@@ -3,8 +3,8 @@ extends Node
 const FILE := "user://island-dash.json"
 var best := 0; var pick := "shark"; var map := "mix"; var turned := false; var lesson_done := false
 var gfx := "auto"; var haptics := true; var music := 1.0; var sfx := 1.0; var muted := false
-var outfit := {}; var owned := {}; var coins := 0; var runs := []; var stats := {}
-const KEYS := ["best", "pick", "map", "turned", "lesson_done", "gfx", "haptics", "music", "sfx", "outfit", "owned", "coins", "runs", "stats"]
+var outfit := {}; var owned := {}; var coins := 0; var cards := 0; var runs := []; var stats := {}
+const KEYS := ["best", "pick", "map", "turned", "lesson_done", "gfx", "haptics", "music", "sfx", "outfit", "owned", "coins", "cards", "runs", "stats"]
 var frozen := false   # tests don't touch the real save
 
 func _ready() -> void:
@@ -18,7 +18,7 @@ func _ready() -> void:
 	if not map_open(map): map = "mix"
 func from_web():
 	if not OS.has_feature("web"): return null
-	var js := "(()=>{const g=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},p=(k,d)=>{try{return JSON.parse(g(k,''))||d}catch(e){return d}};if(g('idBest',null)==null&&g('idCoins',null)==null)return '';return JSON.stringify({best:+g('idBest',0)||0,coins:+g('idCoins',0)||0,pick:g('bbChar','shark'),map:g('bbMap','mix'),turned:g('bbTurned','')==='1',lesson_done:g('idTut','')==='1',outfit:p('idOutfit',{}),owned:p('idOwned',{}),runs:p('idRuns',[]),stats:p('idStats',{})})})()"
+	var js := "(()=>{const g=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},p=(k,d)=>{try{return JSON.parse(g(k,''))||d}catch(e){return d}};if(g('idBest',null)==null&&g('idCoins',null)==null)return '';return JSON.stringify({best:+g('idBest',0)||0,coins:+g('idCoins',0)||0,cards:+g('idCards',0)||0,pick:g('bbChar','shark'),map:g('bbMap','mix'),turned:g('bbTurned','')==='1',lesson_done:g('idTut','')==='1',outfit:p('idOutfit',{}),owned:p('idOwned',{}),runs:p('idRuns',[]),stats:p('idStats',{})})})()"
 	var s = JavaScriptBridge.eval(js, true); return JSON.parse_string(s) if s else null
 func store() -> void:
 	if frozen: return

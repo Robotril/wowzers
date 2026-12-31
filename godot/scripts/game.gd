@@ -9,39 +9,39 @@ var cam_yaw := 0.0; var p_yaw := 0.0; var look := Vector3(0, .4, 0); var cam_z :
 static var A := Moves.Pose.new(); static var B := Moves.Pose.new()
 
 func _ready() -> void:
-	randomize(); ui = UI.new(); ui.g = self; post = Post.new(); post.setup(self); add_child(post); add_child(ui); view.add_child(world); world.setup(self)
+	Later.g = self; randomize(); ui = UI.new(); ui.g = self; post = Post.new(); post.setup(self); add_child(post); add_child(ui); view.add_child(world); world.setup(self)
 	view.add_child(cam); cam.fov = 62; cam.near = .1; cam.far = 300; cam.position = Vector3(0, 1.6, 6); cam.current = true
 	owl.setup(self); world.add_child(owl); events.g = self; world.add_child(events); shade = world.blob(1.8, .03); world.add_child(shade)
 	for k in Data.ORDER: var r := Runner.new(k); runners[k] = r; world.add_child(r); r.wear(Save.wears(k)); r.position.x = 0.0 if k == Save.pick else 4.6; r.visible = k == Save.pick
 	me = runners[Save.pick]; get_window().size_changed.connect(resize); resize(); boot()
-func boot() -> void:   # everything is read in and drawn once behind the title, so nothing stutters later
-	var todo := []
-	for f in DirAccess.get_files_at("res://assets/legs"):
-		todo.append("legs/" + f.trim_suffix(".remap").get_basename())
-	for f in DirAccess.get_files_at("res://assets/things"):
-		if f.trim_suffix(".remap").ends_with(".scn"):
-			todo.append("things/" + f.trim_suffix(".remap").get_basename())
-	for i in todo.size():
-		world.scene(todo[i])
-		if i % 3 == 0:
-			ui.loading(float(i) / todo.size())
-			await get_tree().process_frame
-	mode = "menu"; reset(); await warm(); ui.home(); mode = "menu"
-func warm() -> void:   # draw one of every material (alone and as a crowd, with and without shadow) under the loading cover
-	var hold := Node3D.new(); cam.add_child(hold); hold.position = Vector3(0, 0, -6); var q := BoxMesh.new(); q.size = Vector3.ONE * .02; var i := 0
+func boot() -> void: mode = "menu"; reset(); ui.home(); await get_tree().process_frame; await get_tree().process_frame; Later.mark("home"); Later.behind()
+func scenes_in(d: String) -> Array:
+	var o := []
+	for f in DirAccess.get_files_at("res://assets/" + d):
+		var n := f.trim_suffix(".remap")
+		if n.ends_with(".scn") and not o.has(d + "/" + n.get_basename()): o.append(d + "/" + n.get_basename())
+	return o
+func warm_some(n: int) -> bool:   # draw each kind of material once, too small to notice, so its shader is ready before it is needed. A few per frame; false when all are done
+	var hold := Node3D.new(); cam.add_child(hold); hold.position = Vector3(0, 0, -6); var q := BoxMesh.new(); q.size = Vector3.ONE * .002; var left := false
 	for f in DirAccess.get_files_at("res://assets/mat"):
-		var n := f.trim_suffix(".remap"); var m: Material = load("res://assets/mat/" + n); var a := MeshInstance3D.new(); a.mesh = q; a.material_override = m; hold.add_child(a); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D()); mm.set_instance_custom_data(0, Color(0, 0, 1, 0)); var b := MultiMeshInstance3D.new(); b.multimesh = mm; b.material_override = m; hold.add_child(b)
-		i += 1
-	for k in 3: await get_tree().process_frame
-	hold.queue_free()
+		var k := f.trim_suffix(".remap"); if Later.warmed.has(k): continue
+		if n == 0: left = true; break
+		var m: Material = load("res://assets/mat/" + k); Later.warmed[k] = true; var sig: String = m.shader.resource_path if m is ShaderMaterial and m.shader else k
+		if Later.warmed.has(sig): continue   # same shader, other colours
+		Later.warmed[sig] = true; n -= 1; var o: GeometryInstance3D
+		if "prop" in sig or "body" in sig:   # these are drawn as a crowd
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D()); mm.set_instance_custom_data(0, Color(0, 0, 1, 0)); o = MultiMeshInstance3D.new(); o.multimesh = mm
+		else: o = MeshInstance3D.new(); o.mesh = q
+		o.material_override = m; o.cast_shadow = 0 if "/basic" in sig else 1; hold.add_child(o)
+	await get_tree().process_frame; await get_tree().process_frame; hold.queue_free(); return left
 func on_stage() -> bool: return mode in ["menu", "load"] and preview == ""
 func pick_theme(cur := "") -> String:
-	if Save.map != "mix" and Save.map_open(Save.map): return Save.map
-	var o := Save.open_maps().filter(func(k): return k != cur); return o.pick_random()
+	if Save.map != "mix" and Save.map_open(Save.map) and Later.has(Save.map): return Save.map
+	var o := Save.open_maps().filter(func(k): return k != cur and Later.has(k)); return o.pick_random()
 func reset(teach := false) -> void:
 	for l in world.legs.duplicate(): world.drop_leg(l)
-	next_leg = null; end_lesson(); events.clear(); world.clear_near(-1e9); world.clear_coins(-1e9); world.clear_fx(); s = State.new(); events.dcam = []; owl.ring.visible = false
-	var th := preview if preview and mode == "menu" else pick_theme()
+	next_leg = null; end_lesson(); events.clear(); world.clear_near(-1e9); world.clear_coins(-1e9); world.clear_ups(); world.clear_fx(); s = State.new(); events.dcam = []; owl.ring.visible = false
+	var th := preview if preview and mode == "menu" and Later.has(preview) else pick_theme()
 	if teach and th not in ["beach", "street"]:
 		th = "beach"
 	leg = world.make_leg(th, "lesson" if teach else "start")
@@ -79,7 +79,9 @@ func buy() -> void:
 	Save.coins -= c; Save.owned[Save.pick + ":" + trying] = 1; outfit(trying); Sound.play("fanfare"); Save.buzz(40)
 func play() -> void: stop_trying(); preview = ""; start()
 func start(up := false) -> void:
-	mode = "run"; reset(not Save.lesson_done)
+	if mode == "load": return
+	if not Later.ready_for(Save.map): mode = "load"; ui.loading(0); await get_tree().process_frame; await Later.wait(Save.map); ui.loaded()   # you were quicker than the download
+	mode = "run"; reset(not Save.lesson_done); Later.mark("run")
 	if not Save.lesson_done: lesson = {"step": 0, "t": 0.0, "lanes": 0, "z": -17.0, "done": false, "o": {}}; s.q_at = 1e9; s.owl_next = 1e9; s.boss_at = 1e9
 	elif up: s.up = UPN
 	for k in runners: runners[k].visible = k == Save.pick
@@ -104,7 +106,7 @@ func over() -> void:
 	for m in s.map_dist:
 		add.call(st.maps, m, s.map_dist[m])
 	Save.store()
-	ui.over(d, was, opened)
+	Later.art(events.kind); ui.over(d, was, opened)
 	if opened or d > was:
 		get_tree().create_timer(.5).timeout.connect(Sound.play.bind("fanfare" if opened else "chime"))
 func home() -> void:
@@ -210,21 +212,46 @@ func say(t: String) -> void: ui.cheer(t, 1)
 # and go flying themselves. Hitting something else before you've recovered floors you again, but the Chickcharney only gains once. ----------
 # each fall: recorded clip that carries you over (its phase when you catch your feet, clear the top, and land), then the one that gets you up (from, to, seconds)
 const FALLS := {"flip": ["stumble", .1, .235, .3, .22, "kipup", .3, .85, .8], "face": ["trip2", .33, .47, .62, .24, "standup", .3, .95, .8], "back": ["", 0, 0, 0, .72, "kipup", .28, .85, .8]}
-func stumble(o := {}) -> void:
-	var free := s.inv > 0; var low: bool = o.is_empty() or o.type == "crate"
-	s.shake = .45; Sound.play("hit_" + Data.KNOCK[o.k] if o else "thud"); Save.buzz(45)
-	if not free:
-		s.gap -= .4 + minf(.15, s.dist * .00005); Sound.play("hoot")
-		if s.gap <= 0: events.die("owl"); return
-		if s.gap < .4: Sound.creep(); ui.hint("The Chickcharney is right behind you!", 2)
-	s.fall = {"k": "back" if not low else "face" if o.is_empty() else ["flip", "face"].pick_random(), "t": 0.0, "o": o, "over": 0.0 if low else 1.0, "top": o.top if o and low else 0.0, "h": s.h, "down": 0.0}
-	if o:
-		var deep: float = o.m.position.z + o.bz + .35
-		if deep > .8 and low: s.fall.o = {}; world.fling(o, signf(o.m.position.x - s.lane * Data.LW))   # you came at it from the side: it is kicked away and you go down where it stood
-		elif deep > 0: world.scroll(-minf(deep, .8))   # at speed a frame can end inside it: back to the point of contact
+func stumble(o: Dictionary) -> void:
+	var free := s.inv > 0; var low: bool = o.type == "crate"
+	s.shake = .45; Sound.play("hit_" + Data.KNOCK[o.k]); Save.buzz(45)
+	if not free and not hurt(): s.killer = Data.KNOCK[o.k]; events.die("owl"); return
+	floored(["flip", "face"].pick_random() if low else "back", o)
+	var deep: float = o.m.position.z + o.bz + .35
+	if deep > .8 and low: s.fall.o = {}; world.fling(o, signf(o.m.position.x - s.lane * Data.LW))   # you came at it from the side: it is kicked away and you go down where it stood
+	elif deep > 0: world.scroll(-minf(deep, .8))   # at speed a frame can end inside it: back to the point of contact
+	ui.pow_word("OOF!" if low else "BONK!")
+	if not low: world.fling(o)
+func floored(k: String, o := {}) -> void:   # down you go: over the top of o, or flat on your back
+	var low := k != "back"; s.fall = {"k": k, "t": 0.0, "o": o, "over": 0.0 if low else 1.0, "top": o.top if o and low else 0.0, "h": s.h, "down": 0.0}
 	s.h = 0; s.vy = 0; s.dive = false; s.slide = 0; s.rolling = false; s.look = -1; s.want = Callable(); s.jump_at = -9; s.target = roundi(s.lane)
-	if low and o: ui.pow_word("OOF!")
-	elif o: ui.pow_word("BONK!"); world.fling(o)
+func hurt() -> bool:   # every hit costs a heart. True while you have one left
+	if lesson: return true
+	s.hp -= 1; ui.life(true)
+	if s.hp <= 0: return false
+	s.gap = maxf(.12, s.gap - .3); Sound.play("hoot")
+	if s.hp == 1: Sound.creep(); ui.hint("Last heart! The Chickcharney is right behind you!", 2)
+	return true
+func bystander(car: bool) -> void:
+	var i: int = [0, 1, 2, 3].pick_random() if car else [0, 1, 3].pick_random(); var r := s
+	get_tree().create_timer(.85).timeout.connect(func():
+		if s == r and mode == "run": Sound.play("say_%d" % (i + 1)); ui.hint("“" + Data.SAY[i] + "”", 2.2))
+func take_up(k: String) -> void:
+	Save.buzz(25); Sound.play("fanfare" if k == "card" else "chime")
+	match k:
+		"salad":
+			if s.hp < Data.HP: s.hp += 1; say("Conch salad! Heart back")
+			else: s.coins += 10; ui.coin(s.coins); say("Conch salad! +10 coins")
+		"colada": s.x2 = Data.UPS.colada; say("Piña colada! Double score")
+		"magnet": s.mag = Data.UPS.magnet; say("Coin magnet!")
+		"card": Save.cards = mini(3, Save.cards + 1); Save.store(); say("Phone card! Extra life")
+	ui.life()
+func revive() -> void:   # an extra life: the call goes through and you are back on your feet, all hearts full
+	Save.cards -= 1; Save.store(); var wall: bool = events.kind == "wall"; world.clear_fx(); events.clear(); events.dcam = []; mode = "run"; place(me); me.visible = true; me.last_key = ""
+	s.hp = Data.HP; s.gap = .9; s.inv = 2.5; s.fall = {}; s.want = Callable(); s.h = 0; s.vy = 0; s.slide = 0; s.dive = false; s.rolling = false; s.swing = 0; s.hang = NAN; s.pending = 0; s.ts = 1; s.killer = ""; s.up = UPN; s.q_at = s.dist + 90; s.target = roundi(s.lane); s.owl_st = "chase"; s.owl_t = 0; s.owl_next = s.t + 9
+	world.clear_near(-26)
+	if wall: do_turn(leg.allowed[0])
+	ui.life(); Sound.play("fanfare"); Save.buzz(60); ui.zone("Phone card used. Keep running!", 2.6)
 func falling(dt: float) -> float:   # how fast the road moves while you are down
 	var f := s.fall; var F: Array = FALLS[f.k]; f.t += dt; var v := 0.0
 	if f.over < 1:   # going over the top; a short catch first, so you feel the hit
@@ -256,9 +283,9 @@ func grab(c: World.Coin) -> void:   # each coin in a row plays the next note of 
 	if s.coins % 50 == 0: Sound.play("chime"); Save.buzz(14); say(str(s.coins) + " coins!")
 func blocked(o: Dictionary, z0: float, z1: float) -> bool:   # swept from last frame to this one, so nothing slips through at speed
 	var reach: float = o.bz * .85 + .18
-	if z1 < -reach or z0 > reach or absf(s.lane * Data.LW - o.m.position.x) > .34 + minf(1, o.bx) * .72:
+	if z1 < -reach or z0 > o.bz * .5 or absf(s.lane * Data.LW - o.m.position.x) > .34 + minf(1, o.bx) * .72:
 		return false
-	return o.type == "coral" or (s.h < o.top - .16 if o.type == "crate" else not (s.slide > 0 or s.dive))
+	return o.type == "coral" or (s.h < o.top - (.4 if z1 > 0 else .16) if o.type == "crate" else not (s.slide > 0 or s.dive))
 func do_turn(d: int) -> void:   # turn the whole world 90 degrees so the new road runs straight ahead, and swing the camera round to follow
 	var was := leg.theme
 	world.swing(d)
@@ -274,7 +301,7 @@ func do_turn(d: int) -> void:   # turn the whole world 90 degrees so the new roa
 func update(dt: float) -> void:
 	s.t += dt; s.slow = maxf(0, s.slow - dt); s.inv = maxf(0, s.inv - dt); s.shake = maxf(0, s.shake - dt); s.v = minf(14 + s.dist * .005, 36); s.up = maxf(0, s.up - dt); s.ramp = maxf(0, s.ramp - dt)   # faster the further you get
 	var sp := falling(dt) if s.fall else s.v * (.6 if s.slow > 0 else 1.0) * (Data.smooth(.45, 1, 1 - s.up / UPN) if s.up > 0 else 1.0) * (1 - s.ramp * .9); var d := sp * dt; s.dist += maxf(0, d)
-	if s.owl_st != "stalk": s.gap = minf(.9, s.gap + dt * maxf(.014, .035 - s.dist * .000012))   # and the owl recovers less ground
+	if s.owl_st != "stalk": s.gap += clampf([0, .36, .62, .9][s.hp] - s.gap, -dt * .3, dt * .08)   # the fewer hearts you have, the closer the owl runs
 	if lesson: teach(dt)
 	else: owl.brain(dt)
 	if mode != "run": return

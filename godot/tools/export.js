@@ -73,8 +73,9 @@ const INPAGE = function () {
     const p = new Pack(), obst = {}, q = {}; p.names.clear();
     for (const th in OBST) { obst[th] = {}; for (const ty in OBST[th]) { obst[th][ty] = []; for (let i = 0; i < OBST[th][ty].length; i++) { const t = TPL[obsTpl(th, ty, i)], bx = t.userData.box; obst[th][ty].push({ box: [bx.x, bx.z, bx.top], tree: await p.node(t) }); } } }
     for (const [k, f] of [["shark", mkShark], ["car", mkCar], ["crab", mkCrab], ["banner", mkBanner], ["mast", mkMast], ["vine", mkVineGap], ["pig", mkPig]]) { const o = f(); for (const [n, x] of Object.entries(o.userData)) if (x && x.isObject3D) p.names.set(x, n); q[k] = await p.node(o); }
+    const ups = {}; for (const k in UPS) { const o = mkUp(k); p.names.set(o.userData.b, "b"); ups[k] = await p.node(o); }
     const coin = { g: p.geo(coinIM.geometry), m: await p.mat(coinIM.material) };
-    return p.save("things", { obst, qte: q, coin });
+    return p.save("things", { obst, qte: q, ups, coin });
   };
   job.life = async () => {
     const p = new Pack(), nm = (o, n) => p.names.set(o, n); p.hidden = true; if (stageBuilt) { while (stage.children.length) stage.remove(stage.children[0]); stageBuilt = false; } buildStage();

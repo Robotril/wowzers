@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/gen/phong_map.gdshader" id="1_picir"]
+[ext_resource type="Texture2D" path="res://assets/tex/6df375cb29c9.webp" id="2_lno3a"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_picir")
+shader_parameter/u_color = Vector3(1, 1, 1)
+shader_parameter/u_spec = Vector3(0.0666667, 0.0666667, 0.0666667)
+shader_parameter/u_shin = 60.0
+shader_parameter/u_emis = Vector3(0, 0, 0)
+shader_parameter/u_op = 1.0
+shader_parameter/u_map = ExtResource("2_lno3a")
+shader_parameter/u_h = 1.0
+shader_parameter/u_leaf = 0.0
+shader_parameter/u_lift = 0.0
+shader_parameter/u_beastlift = 0.0

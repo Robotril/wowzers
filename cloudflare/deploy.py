@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Publish the game to Cloudflare. Uploads only files that changed, then switches the Worker over.
-Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (permissions: Workers Scripts edit, Workers KV Storage edit)."""
-import hashlib, json, os, subprocess, sys, urllib.parse, urllib.request, urllib.error, uuid
+Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (permissions: Workers Scripts edit, Workers KV Storage edit).
+The Godot build also needs "pip install brotli": its engine and data are stored brotli-compressed, about a third smaller than gzip."""
+import gzip, hashlib, json, os, subprocess, sys, urllib.parse, urllib.request, urllib.error, uuid
 from concurrent.futures import ThreadPoolExecutor
 GODOT = sys.argv[1:] == ["godot"]   # "deploy.py godot" publishes godot/build (made by godot/tools/web.sh) at its own address; without it, the web game
 NAME = "island-dash-godot" if GODOT else "island-dash"; KV = NAME + "-static"
@@ -16,18 +17,24 @@ def call(method, path, body=None, ctype="application/json"):
         with urllib.request.urlopen(r, timeout=90) as f: return json.load(f)
     except urllib.error.HTTPError as e: sys.exit(f"{method} {path.split('?')[0]} -> {e.code} {e.read()[:400].decode(errors='replace')}")
 
-files = sorted(os.listdir(SRC)) if GODOT else subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n")
+files = sorted(os.path.relpath(os.path.join(d, f), SRC) for d, _, fs in os.walk(SRC) for f in fs) if GODOT else subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n")
 files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", "godot/", ".")) and f not in ("music-10min.mp3", "tropical-loop.wav", "HANDOFF.md", "CREDITS.md")]   # the old music is kept in the repo but no longer used
 manifest = {}
+def squeeze(f): return GODOT and f.endswith((".bin", ".pck", ".js"))
 for f in files:
     data = open(os.path.join(SRC, f), "rb").read()
-    manifest[f] = [hashlib.sha256(data).hexdigest()[:32], TYPES[f.rsplit(".", 1)[-1]], len(data)]
+    manifest[f] = [hashlib.sha256(data + (b"br" if squeeze(f) else b"")).hexdigest()[:32], TYPES[f.rsplit(".", 1)[-1]], len(data)] + (["br"] if squeeze(f) else [])
 
 spaces = call("GET", "/storage/kv/namespaces?per_page=100")["result"]
 ns = next((n["id"] for n in spaces if n["title"] == KV), None) or call("POST", "/storage/kv/namespaces", {"title": KV})["result"]["id"]
 have = {k["name"] for k in call("GET", f"/storage/kv/namespaces/{ns}/keys?limit=1000")["result"]}
 todo = [f for f in files if manifest[f][0] not in have]
-def put(f): call("PUT", f"/storage/kv/namespaces/{ns}/values/{manifest[f][0]}", open(os.path.join(SRC, f), "rb").read(), "application/octet-stream")
+def body(f):
+    data = open(os.path.join(SRC, f), "rb").read()
+    if not squeeze(f): return data
+    import brotli
+    return brotli.compress(gzip.decompress(data) if f.endswith(".bin") else data, quality=11, lgwin=24)
+def put(f): call("PUT", f"/storage/kv/namespaces/{ns}/values/{manifest[f][0]}", body(f), "application/octet-stream")
 with ThreadPoolExecutor(4) as ex: list(ex.map(put, todo))
 print(f"{len(files)} files, {len(todo)} uploaded")
 

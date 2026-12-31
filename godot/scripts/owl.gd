@@ -30,13 +30,14 @@ func warn() -> void: Sound.creep(); Sound.play("screech"); g.ui.hint("The Chickc
 func finish() -> void: var s := g.s; s.owl_st = "chase"; s.owl_t = 0; s.owl_next = s.t + maxf(6, 16 - bold() * 8) + randf() * 5; ring.visible = false
 func strike(lane: int) -> void: # the dive: a red target appears on your lane, the owl climbs ahead, then plunges; be elsewhere when it lands
 	var s := g.s
-	if absf(s.lane - lane) < .6 and s.inv <= 0 and s.swing <= 0:
-		g.stumble()
-		g.ui.pow_word("GOTCHA!")
-	else: g.near_miss()
+	if absf(s.lane - lane) < .5 and s.inv <= 0 and s.swing <= 0 and not s.fall:
+		s.shake = .45; Sound.play("screech"); Sound.play("hit_body"); Save.buzz(45)
+		if not g.hurt(): g.events.die("owl"); return
+		g.floored("back"); g.ui.pow_word("GOTCHA!")
+	elif not s.fall: g.near_miss()
 func start_boss() -> void:
 	var s := g.s; s.boss = {"t": 0.0, "next": 2.0, "n": 0, "dive": -1.0, "hit": false, "whistle": false, "lane": 0}; ring.visible = false; s.owl_st = "chase"
-	g.world.clear_near(-70); g.world.clear_coins(-70); Sound.creep(); Sound.play("hoot"); g.ui.pow_word("BOSS!"); g.ui.zone("Here comes the Chickcharney", 2.4); Save.buzz(60)
+	g.world.clear_near(-70); Sound.creep(); Sound.play("hoot"); g.ui.pow_word("BOSS!"); g.ui.zone("Here comes the Chickcharney", 2.4); Save.buzz(60)
 func boss(dt: float) -> void:
 	var s := g.s; var b: Dictionary = s.boss; b.t += dt
 	if b.t > 15: s.boss = {}; ring.visible = false; s.bonus += 200; s.gap = .9; s.boss_at = s.dist + 2000; finish(); g.ui.zone("You shook it off. +200 m", 2.4); Sound.play("ok"); return
@@ -44,7 +45,7 @@ func boss(dt: float) -> void:
 	if b.dive >= 0:
 		b.dive += dt; var tele := maxf(.6, 1 - b.n * .04)
 		if b.dive > tele - .3 and not b.whistle: b.whistle = true; Sound.play("dive")
-		if b.dive > tele and not b.hit: b.hit = true; strike(b.lane)
+		if b.dive > tele + .26 and not b.hit: b.hit = true; strike(b.lane)
 		if s.boss and b.dive > tele + .6: b.dive = -1.0; b.hit = false; b.whistle = false; b.next = b.t + maxf(1, 2.2 - b.n * .08); ring.visible = false
 func ss(k: float) -> float: return Data.smooth(0, 1, k)
 func flap(f := 1.0) -> void: v[W0] = -1.3 - sin(g.s.t * 18) * .9 * f; v[W1] = 1.3 + sin(g.s.t * 18) * .9 * f; v[L0] = .9; v[L1] = .9

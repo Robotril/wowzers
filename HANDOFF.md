@@ -26,6 +26,7 @@ A Bahamas-themed 3D endless runner that plays in the browser. No build step: ope
 | `models/props/` | Scenery; `_lo` and `_far` are lighter copies for distance |
 | `models/moves.bin` | Running, jumping, rolling, tripping and getting up, baked from the Mixamo files |
 | `music/` | Four music tracks |
+| `art/` | The funny end-screen drawings, one per way a run can end |
 | `godot/` | The same game as a Godot 4.4 project, see below |
 | `CREDITS.md` | Where every sound comes from and its licence. Keep it up to date for the App Store |
 | `sfx/`, `gulls.mp3`, `owl-creep.mp3` | Sound effects and ambience |
@@ -76,7 +77,11 @@ Open `godot/project.godot` in Godot 4.4. It has the same maps, characters, coins
 | Convert models, scenery and sounds again after changing the web game | `NODE_PATH=$(npm root -g) xvfb-run -a sh godot/tools/rebuild.sh` (needs a display or xvfb: without one the crowds come out empty) |
 | Make the browser build, in `godot/build` | `sh godot/tools/web.sh` |
 | Add or replace a captured movement in `models/moves.bin` | `godot --headless --path godot -s tools/bake_moves.gd -- name=/path/Clip.fbx` (Mixamo, FBX) |
-| Test the rules | `cd godot && godot --headless --fixed-fps 60 --path . res://tests/rules.tscn -- hits` (also `events`, `turns`, `shop`, `soak`) |
+| Test the rules | `cd godot && godot --headless --fixed-fps 60 --path . res://tests/rules.tscn -- hits` (also `events`, `turns`, `shop`, `hearts`, `cards`, `pickups`, `bot`, `soak`). `bot` plays whole runs and fails on a fall with nothing there or a gap in the coin trail |
+
+**Hearts and pickups, both versions.** Three hearts; every hit costs one and brings the Chickcharney closer. Conch salad gives one back, a piña colada doubles the score for 12 s, a magnet pulls coins for 10 s, and a phone card (2 in 100 pickups) is an extra life, kept between runs, three at most. Falling into the swamp ends the run whatever you have left. The coin trail (`seedCoins`, `seed_coins`) always follows an open lane.
+
+**Loading in a browser.** The home screen comes up first; `scripts/later.gd` reads in the rest behind it. `tools/web.sh` splits the data in three: `index.pck` (home, beach, Bay Street), `outfits.pck` and `later.pck` (the other maps). Music and end-screen drawings are separate files, and the page itself plays the music (`web/shell.html`). The engine in `web/engine.zip` is Godot 4.4.1 with only the parts this game uses, made by `tools/engine.sh`; it has no physics and no WOFF2, so use TTF fonts. It prints two notes about missing physics and one about an empty font at start; they are harmless. First download: 11 MB, was 30.
 
 To publish the browser build at https://island-dash-godot.potcake.workers.dev, make it first, then run the publishing command below with `godot` at the end. An iPhone app is exported from here, on a Mac with Xcode and an Apple developer account; that export has not been set up yet.
 

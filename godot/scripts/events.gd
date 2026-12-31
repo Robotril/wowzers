@@ -5,7 +5,7 @@ extends Node3D
 const KEY := {"shark": "", "crab": "Jump!", "vine": "Grab the vine!", "banner": "Slide!", "mast": "Jump the mast!"}
 const POW := {"shark": "CHOMP!", "crab": "PINCH!", "car": "BAM!", "wall": "BONK!", "banner": "WHACK!", "mast": "BONK!", "pig": "OINK!", "vine": "SPLOOSH!", "owl": "GOTCHA!"}
 class Q:
-	var kind := ""; var need := ""; var o: Node3D; var n := {}; var side := 0; var open := 0; var lane := 0; var z0 := 0.0; var phase := "prompt"; var t := 0.0; var buffer := ""; var grab_req := false; var grab := false; var released := false; var landed := false; var breach := false; var from := Vector3.ZERO; var splashed := false; var beast: ShaderMaterial
+	var kind := ""; var need := ""; var o: Node3D; var n := {}; var side := 0; var open := 0; var lane := 0; var z0 := 0.0; var phase := "prompt"; var t := 0.0; var buffer := ""; var grab_req := false; var grab := false; var released := false; var landed := false; var breach := false; var from := Vector3.ZERO; var splashed := false; var beast: ShaderMaterial; var hurt := false; var honk := false
 var g: Game; var q: Q = null; var tq := ""; var made := {}
 var kind := ""; var t := 0.0; var spot := Vector3.ZERO; var dcam := []; var once := {}
 
@@ -25,7 +25,7 @@ func clear() -> void:
 
 # ---------- the events ----------
 func start(force := "") -> void:
-	var s := g.s; var k: String = force if force else Data.EVENTS[g.leg.theme]; var Z := -15.0; g.world.clear_near(-48); g.world.clear_coins(-48); var e := Q.new(); e.kind = k; e.lane = roundi(s.target); var d := things(k); e.o = d.o; e.n = d.n
+	var s := g.s; var k: String = force if force else Data.EVENTS[g.leg.theme]; var Z := -15.0; g.world.clear_near(-48); var e := Q.new(); e.kind = k; e.lane = roundi(s.target); var d := things(k); e.o = d.o; e.n = d.n
 	match k:
 		"shark", "pig":
 			e.side = [-1, 1].pick_random() if e.lane == 0 else e.lane; e.need = "right" if e.side < 0 else "left"; e.o.position = Vector3(e.side * (9.0 if k == "shark" else 7.5), -2.0 if k == "shark" else 0.0, Z)
@@ -36,6 +36,11 @@ func start(force := "") -> void:
 		"mast": e.need = "jump"; e.side = [-1, 1].pick_random(); e.o.position = Vector3(e.side * 3.7, 0, Z)
 		"vine": e.need = "jump"; e.o.position = Vector3(0, 0, Z - 2)
 	if k in ["shark", "crab"]: e.beast = load("res://assets/mat/" + ("reefshark" if k == "shark" else "crab") + ".tres")
+	var way: int = e.open if k == "car" else e.lane - e.side if k in ["shark", "pig"] else e.lane; g.world.clear_ups(-22, -9)   # the coins move over and show the way out
+	for c in g.world.coins:
+		if c.got < 0 and c.z < -5 and c.z > -48:
+			if (c.z < Z + .5 and c.z > Z - 8.5) if k == "vine" else (k in ["crab", "mast"] and absf(c.z - Z) < 2.4): c.out = .001
+			else: c.tx = (way if c.z < -8 else e.lane) * Data.LW
 	e.z0 = e.o.position.z; q = e; s.ts = .32 + minf(.22, s.dist * .00007)   # less slow motion the further you get
 	var label: String = KEY.get(k, "")
 	if label == "":
@@ -66,21 +71,37 @@ func input(a: String) -> void:
 func win() -> void:
 	var s := g.s; q.phase = "ok"; q.t = 0; s.ts = 1; s.q_wins += 1; g.ui.prompt_ok(["Nice!", "Smooth!", "Too easy!", "Clean!"].pick_random(), .65); Sound.play("chime"); Save.buzz(12)
 	s.q_at = s.dist + maxf(55, 95 - s.dist * .01) + randf() * 60   # events come round more often as the run goes on
-func fail() -> void: q.phase = "fail"; g.ui.hide_prompt(); g.s.ts = 1; die(q.kind)
-func contact() -> void:   # the threat has reached you: are you somewhere safe?
-	var s := g.s; var lane := roundi(s.lane); var safe := false
+const OUCH := {"shark": ["chomp", "snap"], "crab": ["snap", "thud"], "car": ["thud", "hit_barrier"], "banner": ["hit_fringe", "ooh"], "mast": ["hit_spar"], "pig": ["hit_pig", "thud"]}
+const NEAR := {"shark": -1.3, "crab": -.9, "car": -1.35, "pig": -1.0, "mast": -.35, "banner": -.45}
+func fail() -> void:
+	var s := g.s; g.ui.hide_prompt(); s.ts = 1; var k := q.kind
+	if k == "vine" or not g.hurt(): q.phase = "fail"; s.hp = 0; g.ui.life(); die(k); return   # there is no getting up from the bottom of a swamp
+	q.phase = "ok"; q.hurt = true; q.t = 0; s.shake = .5; Save.buzz(70); g.ui.pow_word(POW[k]); OUCH[k].map(func(n): Sound.play(n)); s.q_at = s.dist + maxf(55, 95 - s.dist * .01) + randf() * 60
+	if k == "mast": g.floored(["flip", "face"].pick_random(), {"m": q.o, "type": "crate", "bx": 4.0, "bz": .3, "top": .55})
+	else: g.floored("back")
+	if k == "car" or (k != "crab" and randf() < .5): g.bystander(k == "car")
+func safe() -> bool:
+	var s := g.s; var lane := roundi(s.lane)
 	match q.kind:
-		"shark", "pig": safe = (lane - q.lane) * q.side < 0   # moving towards it is no escape
-		"car": safe = (lane - q.open) * q.side <= 0
-		"crab": safe = s.h > .45 or lane != q.lane
-		"mast": safe = s.h > .45
-		"banner": safe = s.slide > 0
-	if safe: win()
+		"shark", "pig": return (lane - q.lane) * q.side < 0   # moving towards it is no escape
+		"car": return (lane - q.open) * q.side <= 0
+		"crab": return s.h > .45 or lane != q.lane
+		"mast": return s.h > .45
+		"banner": return s.slide > 0
+	return false
+func contact() -> void:   # the threat has reached you: are you somewhere safe? With hearts to spare you have until it actually touches you
+	if safe(): win()
+	elif g.s.hp > 1 and q.kind != "vine": q.phase = "hit"; g.s.ts = 1
 	else: fail()
 func nose(vx: float, vy: float) -> void: q.o.rotation.z = -q.side * atan2(vy, absf(vx))   # the body follows the path it is flying
 func update(dt: float, sp: float) -> void:
 	if not q: return
-	var s := g.s; var o := q.o; var n := q.n; o.position.z += sp * dt; q.t += dt; var p := minf(1, (o.position.z - q.z0) / (-2.6 - q.z0)); var pr := q.phase == "prompt"; var lx := q.lane * Data.LW; var H := PI / 2
+	var s := g.s; var o := q.o; var n := q.n; o.position.z += sp * dt; q.t += dt; var p := minf(1, (o.position.z - q.z0) / (-2.6 - q.z0)); var pr := q.phase == "prompt"
+	if q.phase == "hit":
+		if safe(): win()
+		elif o.position.z >= NEAR[q.kind]: o.position.z = NEAR[q.kind]; fail()
+		if g.mode != "run": return
+	var lx := q.lane * Data.LW; var H := PI / 2
 	if pr: g.ui.ring(p)
 	match q.kind:
 		"shark":
@@ -96,11 +117,12 @@ func update(dt: float, sp: float) -> void:
 				if k >= 1: o.visible = false; o.position.z = 17   # under water: done
 		"pig":
 			if pr: o.position.x = q.side * 7.5 + (lx - q.side * 7.5) * minf(1, p * 1.05)
-			else: o.position.x -= q.side * 5 * maxf(0, 1 - q.t * 5) * dt   # skids to a halt where you were
+			elif q.phase == "ok": o.position.x -= q.side * (5.5 if q.hurt else 5 * maxf(0, 1 - q.t * 5)) * dt   # skids to a halt where you were
 			o.rotation.y = q.side * H; n.p.position.y = absf(sin(s.t * 16)) * .25; n.p.rotation.x = sin(s.t * 16) * .08
 		"car":   # skids in and stops just short of the open lane
-			var e := 1 - pow(1 - minf(1, p * 1.6), 3) if pr else 1.0; var bx := q.open * Data.LW + q.side * 2.95; o.position.x = q.side * 8.5 + (bx - q.side * 8.5) * e; o.rotation.y = q.side * H * (1 - e) - q.side * H * e + sin(e * PI) * .4 * q.side
-		"crab": o.position.y = minf(0, o.position.y + dt * 3); claws(.2 + maxf(0, sin(s.t * 14)) * .6); o.position.x += sin(s.t * 6) * dt * 1.5
+			var e := 1 - pow(1 - minf(1, p * 1.6), 3) if pr else 1.0; var bx := q.open * Data.LW + q.side * 2.95; o.position.x = q.side * 8.5 + (bx - q.side * 8.5) * e + (q.side * 9 * pow(maxf(0, q.t - .55), 2) if q.hurt else 0.0); o.rotation.y = q.side * H * (1 - e) - q.side * H * e + sin(e * PI) * .4 * q.side
+			if q.hurt and not q.honk and q.t > .5: q.honk = true; Sound.play("honk")
+		"crab": o.position.y = minf(0, o.position.y + dt * 3); claws(.2 + maxf(0, sin(s.t * 14)) * .6); o.position.x += ((-5.0 if q.lane > 0 else 5.0) * dt if q.t > .3 else 0.0) if q.hurt else sin(s.t * 6) * dt * 1.5
 		"banner":
 			var a := minf(1, p * 1.1); n.arm.rotation.y = -a * H if q.side > 0 else PI + a * H
 			if not pr: n.arm.rotation.y += -q.side * minf(1.5, q.t * 3)
@@ -138,7 +160,7 @@ func beasts() -> void:   # the shark's jaw and tail and the crab's claws and leg
 # ---------- knock-outs: each one has its own animation, camera cut and impact word ----------
 func die(k: String) -> void:
 	if g.mode != "run": return
-	g.mode = "dying"; kind = k; t = 0; once = {}; var s := g.s; g.me.visible = true; g.owl.ring.visible = false; s.boss = {}; g.ui.hide_prompt(); g.ui.cue(""); g.ui.hint(""); s.ts = 1; spot = g.me.position; Save.buzz(90); Sound.duck(.4, 2)
+	Later.art(k); g.mode = "dying"; kind = k; t = 0; once = {}; var s := g.s; g.me.visible = true; g.owl.ring.visible = false; s.boss = {}; g.ui.hide_prompt(); g.ui.cue(""); g.ui.hint(""); s.ts = 1; spot = g.me.position; Save.buzz(90); Sound.duck(.4, 2)
 	var sd := (q.side if q.side else 1) if q else 1   # camera cuts to a side view so you can see what got you
 	dcam = {"shark": [-sd * 4.2, 2.6, 5.2, sd * 1.2, 1, -1], "crab": [2.6, 1.3, 2.9, .2, .6, -.4], "car": [5.8, 2.6, 3.4, 0, 1, .5], "pig": [sd * .6, 2.5, 6.6, -sd * .9, .9, 0], "banner": [3.4, 2.4, 4.2, 0, 1.2, -.8], "mast": [3.6, 2.2, 3.6, 0, .8, -1]}.get(k, [])
 	match k:
@@ -246,4 +268,6 @@ func update_death(dt: float) -> void:
 				if k >= 1.1 and stars(): g.world.splash(P.position + Vector3(0, .05, 0), 0xfff4dc, 14, true)
 			o.rotation.y = sd * H
 	if kind == "shark": pass
-	if t >= Data.DIE_LEN[kind]: g.over()
+	if t >= Data.DIE_LEN[kind]:
+		if Save.cards > 0: g.revive()
+		else: g.over()

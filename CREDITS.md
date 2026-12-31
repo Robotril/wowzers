@@ -8,6 +8,7 @@ Kept for the App Store and for anyone who asks. Update it whenever a sound is ad
 | `gulls.mp3` (gulls and waves), `owl-creep.mp3` (the Chickcharney's call) | ElevenLabs Sound Effects, made for this game, 31 December 2026 | As above |
 | `sfx/step_*.mp3`, `sfx/fx_owl_flap.mp3` | ElevenLabs Sound Effects, made earlier for this game | As above |
 | `music/*.mp3` (four tracks) | ElevenLabs Music, made earlier for this game | ElevenLabs Music terms, see below |
+| `sfx/say_1.mp3` to `say_4.mp3` (someone asks if you are okay) | ElevenLabs text to speech (Eleven v4), voices Trina and Denzel from its library, 31 December 2026 | ElevenLabs terms, commercial use on a paid plan |
 | Every other effect (coins, chimes, horn, hoot and so on) | Made by the game's own code | Ours |
 
 Two recordings from freesound.org (gulls by vhio, owl by hunter4708) were taken out on 31 December 2026, because the project had no record of which licence they carry. Some freesound licences don't allow commercial use.
@@ -23,4 +24,4 @@ Read on 31 December 2026 at elevenlabs.io/sound-effects-terms (updated 18 Decemb
 
 ## Not sound
 
-Characters and scenery: Tripo (check the plan allows commercial use). Movement: Adobe Mixamo, fine inside a game, but the raw files may not be passed on, so they are not in this repository. Lettering: Spicy Rice and Overlock, SIL Open Font License.
+End-screen drawings (`art/*.webp`): ten pictures made for this game with ElevenLabs image generation (model gpt-image-2.5-sunburst), 31 December 2026; marks that looked like shoe brands were painted out. Commercial use needs a paid plan. Characters and scenery: Tripo (check the plan allows commercial use). Movement: Adobe Mixamo, fine inside a game, but the raw files may not be passed on, so they are not in this repository. Lettering: Spicy Rice and Overlock, SIL Open Font License.

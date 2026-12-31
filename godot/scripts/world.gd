@@ -2,26 +2,22 @@ class_name World
 extends Node3D
 # Everything around the runner: road stretches, obstacles, coins, sky, sea, light, wildlife and little effects. The world scrolls past a runner who stays at the origin.
 const A := "res://assets/"
-const COINS := 96
+const COINS := 150
 class Leg:
 	var n: Node3D; var theme := ""; var len := 0.0; var jl := 0.0; var allowed := PackedInt32Array(); var arms := {}; var peds := []; var chunks := []
 class Fx:
 	var o: Node3D; var kind := ""; var t := 0.0; var life := 1.0; var v := Vector3.ZERO; var g := 0.0; var y := 0.0; var big := 1.0; var m: ShaderMaterial; var pool := ""
 class Coin:
-	var x := 0.0; var y := 0.0; var z := 0.0; var got := -1.0; var out := 0.0
+	var x := 0.0; var y := 0.0; var z := 0.0; var got := -1.0; var out := 0.0; var tx := NAN
 var g: Game; var prop_info: Dictionary; var boxes: Dictionary; var extra: Dictionary; var props := {}; var scenes := {}
 var legs: Array[Leg] = []; var last_variant := {}; var obs := []; var pool := {}
-var coins: Array[Coin] = []; var coin_mm := MultiMesh.new(); var fx: Array[Fx] = []; var fxpool := {}; var mats := {}
+var coins: Array[Coin] = []; var ups := []; var up_pool := {}; var coin_mm := MultiMesh.new(); var fx: Array[Fx] = []; var fxpool := {}; var mats := {}
 var sky := Node3D.new(); var life: Node3D; var sun := DirectionalLight3D.new(); var sea := MeshInstance3D.new(); var sea_m: ShaderMaterial; var sky_m: ShaderMaterial; var stars_m := ShaderMaterial.new(); var stars: MultiMeshInstance3D
 var stage: Node3D; var birds: Node3D; var reef: Node3D; var isles: Node3D; var beams: Node3D; var flies: Node3D; var moon: Node3D; var fins: Node3D; var jumpers: Node3D; var caustic := MeshInstance3D.new(); var foam: Material; var isle: Material; var beam: Material
 var drift := {}; var water_z := 0.0; var run_z := 0.0; var night := 0.0; var env := {}; var mover := {}; var lod_t := 0; var flat := false
 
 func setup(game: Game) -> void:
 	g = game; prop_info = read("props.json"); boxes = read("things.json"); extra = read("life.json")
-	for k in prop_info:
-		for p in ["", "_lo", "_far"]:
-			if p == "" or prop_info[k].get(p.trim_prefix("_"), false):
-				props[k + p] = load(A + "props/" + k + p + ".res")
 	foam = load(A + "mat/foam.tres"); isle = load(A + "mat/isle.tres"); beam = load(A + "mat/beam.tres")
 	sun.rotation_order = EULER_ORDER_YXZ; add_child(sun); sun.look_at_from_position(Vector3(7, 16, 8), Vector3.ZERO); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 44; sun.directional_shadow_fade_start = .85; sun.shadow_bias = .06; sun.shadow_normal_bias = 1.2; sun.shadow_blur = 1.0
 	add_child(sky); sky_m = shader("sky"); sky_m.set_shader_parameter("cl", tex(extra.cloud)); var dome := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 240; sm.height = 480; sm.radial_segments = 32; sm.rings = 16; sm.material = sky_m; dome.mesh = sm; sky.add_child(dome); huge(dome)
@@ -45,6 +41,13 @@ func setup(game: Game) -> void:
 	coin_mm.transform_format = MultiMesh.TRANSFORM_3D; coin_mm.mesh = load(A + "things/coin.res"); coin_mm.instance_count = COINS; coin_mm.visible_instance_count = 0; var cn := MultiMeshInstance3D.new(); cn.multimesh = coin_mm; cn.custom_aabb = AABB(Vector3(-9, -2, -250), Vector3(18, 12, 270)); cn.cast_shadow = 0; add_child(cn)
 	for k in ["top", "bot", "disk", "cloud", "tint", "sun_col", "sky", "ground", "beam"]: env[k] = Vector3.ONE * .7
 	env.merge({"near": 25.0, "far": 110.0, "light": .6, "sun": .9, "amt": 1.0}); environment(100.0)
+func load_prop(k: String) -> void:   # a piece of scenery and its lighter copies for further away
+	for p in ["", "_lo", "_far"]:
+		var f: String = A + "props/" + k + p + ".res"
+		if not props.has(k + p) and (p == "" or prop_info[k].get(p.trim_prefix("_"), false)) and ResourceLoader.exists(f): props[k + p] = load(f)
+func prop(k: String, p := "") -> Mesh:
+	if not props.has(k + p): load_prop(k)
+	return props[k + p]
 func read(f: String): return JSON.parse_string(FileAccess.get_file_as_string(A + f))
 func tex(n: String) -> Texture2D: return load(A + "tex/" + n + ".webp")
 func shader(n: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/" + n + ".gdshader"); return m
@@ -77,7 +80,7 @@ func make_leg(th: String, kind := "") -> Leg:   # one straight stretch of road; 
 		if c.has_meta("kind"): l.chunks.append(c)
 	if th == "street":   # people out for a walk: their stride is tied to the distance they cover, so feet don't slide
 		for k in ["man", "woman", "elder"]:
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = props[k + "_lo"]; mm.instance_count = 4; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = load(A + "mat/" + k + "_walk.tres"); o.cast_shadow = 0; o.custom_aabb = AABB(Vector3(-8, 0, l.jl), Vector3(16, 4, l.len + 14)); l.n.add_child(o)
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = prop(k, "_lo"); mm.instance_count = 4; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = load(A + "mat/" + k + "_walk.tres"); o.cast_shadow = 0; o.custom_aabb = AABB(Vector3(-8, 0, l.jl), Vector3(16, 4, l.len + 14)); l.n.add_child(o)
 			for i in 4: var c := Data.c3([0xffffff, 0xffd34d, 0xff7a66, 0x58cfc4, 0x7fb4ff, 0xff9ac4, 0xb8e07a, 0xffb05c].pick_random()); mm.set_instance_color(i, Color(c.x, c.y, c.z)); l.peds.append({"mm": mm, "i": i, "x": signed(5.5, 6.4), "z": randf_range(l.jl + 12, -4), "dir": signed(1, 1), "yaw": 0.0, "sp": randf_range(1, 1.6), "sc": randf_range(.94, 1.06), "lo": l.jl + 10, "hi": -2.0})
 	add_child(l.n); legs.append(l); return l
 func drop_leg(l: Leg) -> void: l.n.queue_free(); legs.erase(l)
@@ -85,6 +88,7 @@ func corner_z() -> float: return g.leg.n.position.z + g.leg.jl
 func scroll(d: float) -> void:
 	for l in legs: l.n.position.z += d
 	for o in obs: o.m.position.z += d
+	for u in ups: u.m.position.z += d
 	water_z += d
 	for l in legs.duplicate():
 		if l != g.leg and (minf(l.n.position.z, l.n.position.z - l.len * cos(l.n.rotation.y)) > 100 or (l != legs[-2] and g.s.t - g.s.leg_t > 1.5)):
@@ -93,7 +97,7 @@ func swing(d: int) -> void:   # turn the whole world 90 degrees so the new road 
 	var jz := corner_z(); var th := d * PI / 2; var old := g.leg
 	for l in legs: var p := l.n.position; p.z -= jz; l.n.position = p.rotated(Vector3.UP, th); l.n.rotation.y += th
 	if old.arms.has(d): old.arms[d].visible = false
-	clear_near(-1e9); clear_coins(-1e9); seed_fins()
+	clear_near(-1e9); clear_coins(-1e9); clear_ups(); seed_fins()
 
 # ---------- obstacles: "crate" = jump it, "limbo" = slide under it, "coral" = go round it ----------
 func take(type: String, lane: int, z: float) -> Dictionary:
@@ -151,31 +155,65 @@ func clear_coins(z: float) -> void:
 	for c in coins:
 		if c.z > z and c.got < 0 and c.out == 0:
 			c.out = .001
-func seed_coins() -> void:   # a trail between two rows of obstacles, always along a lane that is open; or an arc that follows the jump over a crate
-	var rows := {}
+func seed_coins(z := -9.0) -> void:   # one unbroken trail to the next corner, always along an open lane; now and then it follows the jump over a crate or runs low under a bar, and it carries the pickups
+	var rows := []; var s := g.s
 	for o in obs:
-		var z := snappedf(o.m.position.z, .5)
-		if not rows.has(z):
-			rows[z] = ["", "", ""]
-	for o in obs: rows[snappedf(o.m.position.z, .5)][o.lane + 1] = o.type
-	var zs := rows.keys(); zs.sort(); zs.reverse(); var v := maxf(14, g.s.v); var end := corner_z() + 27; var last: int = g.s.coin_lane
-	for i in zs.size():
-		var a: Array = rows[zs[i]]; var b: Array = rows[zs[i + 1]] if i + 1 < zs.size() else ["", "", ""]; var cr := a.find("crate")
-		if cr >= 0 and randf() < .5:
-			for k in range(-2, 3): var t := k / 2.0 * .357 * .8; add_coin(cr - 1, 2.885 - 14 * t * t, zs[i] + t * v)
-			last = cr - 1; continue
-		if randf() < .3: continue
-		var open := [-1, 0, 1].filter(func(l): return a[l + 1] == "" and b[l + 1] == "")
-		if open.is_empty():
-			continue
-		if not (last in open and randf() < .5): last = open.pick_random()
-		var z: float = zs[i] - 2; var z1 := maxf(zs[i + 1] + 3 if i + 1 < zs.size() else zs[i] - 14, end); var n := 0
-		while z > z1 and n < 7: add_coin(last, .95, z); z -= 2; n += 1
-	g.s.coin_lane = last
+		var at: float = o.m.position.z; var q := rows.filter(func(k): return absf(k.z - at) < 1)
+		if q.is_empty(): rows.append({"z": at, "l": ["", "", ""]}); q = [rows[-1]]
+		q[0].l[o.lane + 1] = o.type
+	rows.sort_custom(func(m, n): return m.z > n.z); var v := maxf(14, s.v); const T0 := .286; const GAP := 2.3; var end := corner_z() + 5; var lane := s.coin_lane
+	for i in rows.size() + 1:
+		var far: float = rows[i].z if i < rows.size() else end; var next := lane; var how := ""
+		if i < rows.size():
+			var a: Array = rows[i].l; var open: Array = [-1, 0, 1].filter(func(l): return a[l + 1] == ""); var cr := a.find("crate"); var li := a.find("limbo"); var room := T0 * v + 3
+			if cr >= 0 and randf() < .4 and z - far > room + 2 and (i + 1 >= rows.size() or far - rows[i + 1].z > room + 2): next = cr - 1; how = "arc"
+			elif li >= 0 and randf() < .3: next = li - 1; how = "low"
+			elif not (lane in open and randf() < .55): next = open.pick_random()
+		var mid := (z + far) / 2; var stop := far + T0 * v + GAP * .6 if how == "arc" else far
+		while z > stop:
+			var l := lane if z > mid else next
+			if lesson_over() and z > far + 4 and z < mid - 1 and s.dist - z > s.up_at: add_up(l, z); s.up_at = s.dist - z + 170 + randf() * 90
+			else: add_coin(l, .6 if how == "low" and z < far + 4 else .95, z)
+			z -= GAP
+		if how == "arc":
+			for k in range(-3, 4): var t := k / 3.0 * T0; add_coin(next, 2.885 - 14 * t * t, far - t * v)
+			z = far - T0 * v - GAP
+		if how == "low":
+			for k in 2: add_coin(next, .6, z); z -= GAP
+		lane = next
+	s.coin_lane = lane
+func lesson_over() -> bool: return g.lesson.is_empty()
+
+# ---------- pickups: conch salad gives a heart back, a piña colada doubles your score, a magnet pulls coins in, a phone card (very rare) is an extra life ----------
+func add_up(lane: int, z: float, k := "") -> void:
+	if k == "": k = "card" if randf() < .02 else (["salad", "salad", "salad", "colada", "colada", "magnet", "magnet"] if g.s.hp < Data.HP else ["colada", "magnet"]).pick_random()
+	var p: Array = up_pool.get_or_add(k, []); var m: Node3D
+	if p.size(): m = p.pop_back(); m.visible = true
+	else: m = scene("things/up_" + k).instantiate(); add_child(m)
+	m.scale = Vector3.ONE; m.position = Vector3(lane * Data.LW, 0, z); ups.append({"k": k, "m": m, "b": m.get_node("b"), "got": -1.0})
+func drop_up(u: Dictionary) -> void: u.m.visible = false; up_pool[u.k].append(u.m); ups.erase(u)
+func clear_ups(z0 := -1e9, z1 := 1e9) -> void:
+	for u in ups.duplicate():
+		if u.m.position.z > z0 and u.m.position.z < z1: drop_up(u)
+func up_tick(dt: float, d: float) -> void:   # the road has already carried them along by d
+	var s := g.s
+	for u in ups.duplicate():
+		var m: Node3D = u.m; u.b.rotation.y = sin(s.t * 2.4) * .7 if u.k == "card" else s.t * 1.8; u.b.position.y = .4 + sin(s.t * 3) * .1
+		if u.got >= 0:
+			u.got += dt / .25; m.position.x += (s.lane * Data.LW - m.position.x) * minf(1, dt * 16); m.position.y += dt * 5; m.position.z = minf(m.position.z, -.2); m.scale = Vector3.ONE * maxf(.01, (1 + u.got * .4) * (1 - u.got * u.got))
+			if u.got >= 1: drop_up(u)
+		elif m.position.z > -1 and m.position.z - d < 1 and absf(m.position.x - s.lane * Data.LW) < 1.1 and s.h < 2 and not s.fall: u.got = 0.0; g.take_up(u.k); sparkle(m.position + Vector3(0, 1.2, 0)); sparkle(m.position + Vector3(0, 1.2, 0))
+		elif m.position.z > 6: drop_up(u)
+	if s.x2 > 0: s.x2 -= dt; s.bonus += maxf(0, d)
+	if s.mag > 0: s.mag -= dt
 func coin_tick(dt: float, d: float) -> void:
 	var s := g.s; var n := 0; var tall := 1.1 if s.slide > 0 else 2.3; var px := s.lane * Data.LW
+	up_tick(dt, d)
 	for i in range(coins.size() - 1, -1, -1):
 		var c := coins[i]; c.z += d; var gone := false
+		if c.got < 0:
+			if s.mag > 0 and c.z > -9 and c.z < 1: var k := minf(1, dt * 11); c.x += (px - c.x) * k; c.y += (s.h + 1 - c.y) * k
+			elif not is_nan(c.tx): var k := minf(1, dt * 9); c.x += (c.tx - c.x) * k; c.y += (.95 - c.y) * k
 		if c.out > 0: c.out += dt * 5; gone = c.out >= 1
 		elif c.got < 0:
 			if c.z > -.9 and c.z - d < .9 and absf(c.x - px) < 1 and c.y > s.h - .25 and c.y < s.h + tall + .35: c.got = 0; g.grab(c)
@@ -372,6 +410,6 @@ func detail(cam: Vector3) -> void:   # lighter copies of the scenery further awa
 	for l in legs:
 		for c in l.chunks:
 			var k: String = c.get_meta("kind"); var i: Dictionary = prop_info[k]; var d: float = (l.n.transform * c.get_meta("mid")).distance_to(cam) - c.get_meta("rad"); c.visible = d < env.far + 12
-			var m: Mesh = props[k + "_far"] if i.far and d > 24 else props[k + "_lo"] if i.lo and d > (5 if i.far else 26) else props[k]
+			var m: Mesh = prop(k, "_far") if i.far and d > 24 else prop(k, "_lo") if i.lo and d > (5 if i.far else 26) else prop(k)
 			if c.multimesh.mesh != m:
 				c.multimesh.mesh = m

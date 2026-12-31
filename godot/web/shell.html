@@ -13,28 +13,60 @@
   #bar { width:min(56vw, 18rem); height:.8rem; border-radius:.4rem; background:#07182d; overflow:hidden; }
   #bar i { display:block; height:100%; width:100%; background:#ffc93c; border-radius:inherit; transform:scaleX(0); transform-origin:left; transition:transform .2s ease-out; }
 </style>
+<link rel="preload" href="index.wasm.bin" as="fetch" crossorigin>
+<link rel="preload" href="index.pck" as="fetch" crossorigin>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="load" role="status" aria-label="Loading Island Dash"><div id="bar"><i></i></div></div>
 <script>
-// the engine is stored gzipped (35 MB becomes about 9), because many hosts refuse files over 25 MB; unpack it as it arrives
+// the engine is stored gzipped, because many hosts refuse files over 25 MB; unpack it as it arrives. A host that already unpacks it on the way (see cloudflare/) is fine too
 const get = window.fetch;
 window.fetch = async (u, o) => {
   if (!String(u.url || u).split("?")[0].endsWith(".wasm")) return get(u, o);
   const r = await get(String(u.url || u).replace(".wasm", ".wasm.bin"), o);
   if (!r.ok) return r;
-  return new Response(r.body.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": "application/wasm" } });
+  const rd = r.body.getReader(), first = await rd.read(), gz = first.value[0] === 0x1f;
+  const all = new ReadableStream({ start(c) { c.enqueue(first.value); }, async pull(c) { const x = await rd.read(); x.done ? c.close() : c.enqueue(x.value); } });
+  return new Response(gz ? all.pipeThrough(new DecompressionStream("gzip")) : all, { headers: { "Content-Type": "application/wasm" } });
 };
+// The music: four songs in a shuffled order on two players that cross over near the end. The page streams them, so the game doesn't wait for them
+window.songs = (() => {
+  const files = ["steel-pan-sunrise", "soca-shoreline", "sunset-marimba", "junkanoo-night"], FADE = 5, decks = []; let order = [], now = "", ac, out, vol = .8, on = -1, want = false, busy = false;
+  const next = () => { if (!order.length) { order = files.map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (order[0] === now) order.push(order.shift()); } return order.shift(); };
+  const cue = d => { d.name = next(); d.el.src = "music/" + d.name + ".mp3"; d.el.load(); };
+  const ramp = (d, to, secs) => { const t = ac.currentTime, a = d.g.gain.value, c = new Float32Array(24); for (let i = 0; i < 24; i++) { const x = i / 23 * Math.PI / 2; c[i] = to > a ? a + (to - a) * Math.sin(x) : to + (a - to) * Math.cos(x); } d.g.gain.cancelScheduledValues(t); d.g.gain.setValueCurveAtTime(c, t + .01, secs); };
+  function cross(hard) {
+    if (busy) return; busy = true; const a = decks[on], b = decks[1 - on], f = hard ? .3 : FADE; b.el.currentTime = 0;
+    b.el.play().then(() => { on = 1 - on; now = b.name; ramp(b, 1, f); ramp(a, 0, f); setTimeout(() => { a.el.pause(); cue(a); busy = false; }, f * 1000 + 250); }).catch(() => { busy = false; if (hard) { a.el.currentTime = 0; a.el.play().catch(() => {}); } });
+  }
+  function play() {   // browsers only allow this inside a tap or a key press
+    if (!want) return; if (ac && on >= 0) { if (ac.state !== "running") ac.resume(); if (decks[on].el.paused && !document.hidden) decks[on].el.play().catch(() => {}); return; }
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = vol; out.connect(ac.destination);
+      for (let i = 0; i < 2; i++) { const el = new Audio(), d = { el, g: ac.createGain(), bad: 0 }; el.preload = "auto"; el.playsInline = true; d.g.gain.value = 0; ac.createMediaElementSource(el).connect(d.g); d.g.connect(out); decks.push(d);
+        el.addEventListener("timeupdate", () => { if (d === decks[on] && !busy && el.duration && el.currentTime > el.duration - FADE - .4) cross(); }); el.addEventListener("ended", () => { if (d === decks[on]) cross(true); });
+        el.addEventListener("error", () => { if (el.src && ++d.bad < 4) setTimeout(() => { cue(d); if (d === decks[on]) el.play().catch(() => {}); }, 1500); }); }
+      cue(decks[0]);
+    }
+    ac.resume(); const d = decks[0];
+    d.el.play().then(() => { if (on >= 0) return; on = 0; now = d.name; ramp(d, 1, 1.6); const w = decks[1]; cue(w); w.el.play().then(() => { if (on === 0) { w.el.pause(); w.el.currentTime = 0; } }).catch(() => {}); }).catch(() => {});   // the waiting player is unlocked by the same tap (iPhones need that)
+  }
+  for (const e of ["pointerup", "touchend", "keydown", "click"]) addEventListener(e, () => { want = true; play(); }, true);
+  document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) { for (const d of decks) d.el.pause(); ac.suspend(); } else { ac.resume(); if (on >= 0) decks[on].el.play().catch(() => {}); } });
+  return { begin() { want = true; play(); }, volume(v) { vol = v; if (out) out.gain.setTargetAtTime(v, ac.currentTime, .06); }, get now() { return on < 0 ? "" : now; } };
+})();
 </script>
 <script src="$GODOT_URL"></script>
 <script>
 const load = document.getElementById("load"), bar = load.querySelector("i"), engine = new Engine($GODOT_CONFIG);
 const fail = t => { load.hidden = false; load.textContent = t; };
 if (!("DecompressionStream" in window) || !Engine.isWebGLAvailable(2)) fail("This browser is too old for the game. Update it, or try another one.");
-else engine.startGame({ onProgress: (n, all) => { if (all) bar.style.transform = "scaleX(" + Math.min(1, n / all) + ")"; } })
-  .then(() => { load.hidden = true; }, e => { console.error(e); fail("The game didn't load. Check your connection, then reload the page."); });
+else {
+  window.onMark = m => { if (m === "home") load.hidden = true; };   // the game says when the home screen is up
+  engine.startGame({ onProgress: (n, all) => { if (all) { const k = Math.min(1, n / all); if (k === 1) bar.style.transitionDuration = "6s"; bar.style.transform = "scaleX(" + (k === 1 ? 1 : k * .85) + ")"; } } }).catch(e => { console.error(e); fail("The game didn't load. Check your connection, then reload the page."); });
+}
 </script>
 </body>
 </html>

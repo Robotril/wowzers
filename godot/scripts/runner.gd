@@ -44,7 +44,7 @@ func wear(o: String) -> void:
 	for c in hat_at.get_children():
 		hat_at.remove_child(c)
 		c.queue_free()
-	mesh.material_override.set_shader_parameter("u_map", load("res://assets/tex/" + d.tex[o] + ".webp"))
+	mesh.material_override.set_shader_parameter("u_map", Later.skin(d.tex, o))
 	if o in d.hats: hat_at.add_child(load("res://assets/char/%s_%s.scn" % [key, o]).instantiate())
 func reset() -> void: r.fill(Vector3.ZERO); hips_pos = Vector3(0, 1.9, 0)
 

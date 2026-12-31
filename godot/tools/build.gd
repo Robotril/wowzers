@@ -176,6 +176,7 @@ func build_things() -> void:
 			info[th][ty] = []
 			for i in j.obst[th][ty].size(): var o: Dictionary = j.obst[th][ty][i]; scene(o.tree, A + "things/%s_%s_%d.scn" % [th, ty, i]); info[th][ty].append(o.box)
 	for q in j.qte: scene(j.qte[q], A + "things/" + q + ".scn")
+	for u in j.ups: scene(j.ups[u], A + "things/up_" + u + ".scn")
 	save(geo(int(j.coin.g), mat(int(j.coin.m))), A + "things/coin.res")
 	var f := FileAccess.open(A + "things.json", FileAccess.WRITE); f.store_string(JSON.stringify(info))
 func build_life() -> void:
