@@ -14,9 +14,12 @@ Two recordings from freesound.org (gulls by vhio, owl by hunter4708) were taken 
 
 ## Check before selling the game
 
-1. **The ElevenLabs plan that was active on the day each sound was made.** Free-plan sounds can't be used commercially. Keep the receipt. Sounds made on the free plan have to be made again on a paid one.
-2. **The music terms** at elevenlabs.io/music-terms. Reviews of the terms say paid plans cover "Indie Games", reported as under $500,000 revenue per game and under $1,000,000 for the developer, and that larger "Studio Games" need an Enterprise plan. Read the current wording yourself: it changes.
-3. `music-10min.mp3` and `tropical-loop.wav` are old, unused and of unknown origin. They are not published. Don't put them in the app.
+Read on 31 December 2026 at elevenlabs.io/sound-effects-terms (updated 18 December 2026) and elevenlabs.io/music-terms (updated 9 October 2026). They change, so read them again before release.
+
+1. **Sound effects** may be used inside games and apps, for commercial purposes only where your plan permits it, and never sold on their own.
+2. **Music** may be used commercially, except in film, TV, radio and "Studio Games". This game is an "Indie Game" as long as it has earned under $500,000 in total since release and whoever publishes it earned under $1,000,000 from games in the last financial year, after store fees and refunds. Past that you have 60 days to move to a plan that covers Studio Games.
+3. **Which ElevenLabs plan was active on the day each sound was made.** Keep the receipts. ElevenLabs says the free plan has no commercial licence, so anything made on it has to be made again on a paid one.
+4. `music-10min.mp3` and `tropical-loop.wav` are old, unused and of unknown origin. They are not published. Don't put them in the app.
 
 ## Not sound
 

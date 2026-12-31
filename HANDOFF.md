@@ -98,7 +98,7 @@ A new file type must be added to `TYPES` in that script. Keep the token out of t
 
 **Checked** in an automated desktop browser: feet against the road on several maps, collisions at 30, 60 and 120 fps, all seven quick-time events won and lost, the lesson, music crossfades and both volume sliders, 28 corners in a row for memory growth, the no-models fallback, and home screen layouts for phone, tablet and laptop.
 
-Every obstacle on every map was run into head on and from the side, slow and fast, in both versions. Both versions also start and play in Safari's engine (WebKit) on Linux.
+Every obstacle on every map was run into head on and from the side, slow and fast, in both versions. Both versions also start and play in Safari's engine (WebKit) on Linux. The live addresses (Cloudflare, the saved original and GitHub Pages) were opened and played in Chromium as an iPhone and in WebKit on 31 December 2026.
 
 **Not checked:** a real iPhone or Chromebook. Frame rate, sound on iPhone and touch feel need a try on the devices themselves.
 
