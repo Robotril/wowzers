@@ -19,11 +19,28 @@ const SUNSET := {"top": 0x3b6fc0, "bot": 0xffa878, "near": 40, "far": 150, "ligh
 # [id, name, metres needed to open it]
 const MAPS := [["mix", "Mix", 0], ["beach", "Shoreline", 0], ["street", "Bay Street", 0], ["forest", "Mangrove", 1000], ["ocean", "Coral Reef", 2500], ["junk", "Junkanoo", 4000], ["wreck", "Shipwreck", 6500], ["pigs", "Pig Beach", 10000]]
 const MAPDESC := {"beach": "Pink sand, conch stands, sharks close in.", "street": "Downtown Nassau. Mind the traffic.", "forest": "Boardwalk under the cave rock.", "ocean": "Along the sea floor, past the crabs.", "junk": "Bay Street at parade time.", "wreck": "What’s left of a pirate deck.", "pigs": "The swimming pigs of Exuma. They charge."}
-const ORDER := ["shark", "pine", "fish"]
-const NAMES := {"shark": "Shark Man", "pine": "Pineapple Dude", "fish": "Fish Girl"}
-const HEIGHT := {"shark": 2.36, "pine": 2.5, "fish": 2.3}
-const OUTFITS := {"shark": [["classic", "Classic", 0], ["hat", "Bucket Hat", 150], ["junk", "Junkanoo", 500]], "pine": [["classic", "Classic", 0], ["tux", "Tuxedo", 150], ["captain", "Captain", 500]], "fish": [["classic", "Classic", 0], ["scuba", "Scuba", 150], ["junk", "Junkanoo", 500]]}
-const SWATCH := {"shark:classic": "2fb4c0", "shark:hat": "ffb23e", "shark:junk": "ff3d6e", "pine:classic": "ffd98a", "pine:tux": "24242c", "pine:captain": "ba202a", "fish:classic": "ff8f73", "fish:scuba": "1896a0", "fish:junk": "ff4682"}
+const START := ["shark", "pine", "fish"]   # yours from the beginning
+const ORDER := ["shark", "pine", "fish", "coco", "flam"]
+const NAMES := {"shark": "Shark Man", "pine": "Pineapple Dude", "fish": "Fish Girl", "coco": "Coconut Girl", "flam": "Flamingo Girl"}
+# Who is locked when a new game starts, and what opens them. Change this line to change the requirement:
+#   {"coins": 1000}  costs that many coins           {"meters": 2500}        after a run that long
+#   {"runs": 20}     after that many runs            {"soon": "Coming soon"} can't be opened yet, shows these words
+# The player always has to press Unlock; nobody is opened automatically. Keep it the same as UNLOCK in index.html.
+const UNLOCK := {"coco": {"coins": 1000}, "flam": {"coins": 2000}}
+# [id, name, price, model]. Without a model the outfit is a recolour and a hat on the classic model. With one it is a complete model of its own, assets/char/<character>_<id>, with the same skeleton and movements.
+# glow: how much its bright parts light up, spark: colour of the sparkles around it, top: a legendary one (gold ring)
+const OUTFITS := {
+    "shark": [["classic", "Classic", 0], ["hat", "Bucket Hat", 150], ["gym", "Gym", 200, {}], ["hawaii", "Hawaiian", 250, {}], ["street", "Streetwear", 300, {}], ["junk", "Junkanoo", 500], ["tech", "Tech", 600, { "glow": 0.5 }]],
+    "pine":  [["classic", "Classic", 0], ["tux", "Tuxedo", 150], ["shirtless", "Shirtless", 200, {}], ["surf", "Surf Dude", 250, {}], ["captain", "Captain", 500], ["neon", "Neon", 600, { "glow": 0.5 }], ["king", "Tropical King", 800, {}]],
+    "fish":  [["classic", "Classic", 0], ["scuba", "Scuba", 150], ["bikini", "Swimsuit", 200, {}], ["beach", "Beach Vibes", 250, {}], ["classy", "Classy", 300, {}], ["junk", "Junkanoo", 500], ["galaxy", "Galaxy", 800, { "glow": 0.35, "spark": "c9a2ff" }]],
+    "coco":  [["classic", "Classic", 0], ["hula", "Hula Girl", 250, {}], ["surf", "Surfer Girl", 300, {}], ["queen", "Island Queen", 600, {}], ["galaxy", "Coconut Galaxy", 1500, { "glow": 0.45, "spark": "7fe9ff", "top": 1 }]],
+    "flam":  [["classic", "Classic", 0], ["chic", "Tropical Chic", 250, {}], ["party", "Beach Party", 300, {}], ["neon", "Neon Flamingo", 600, { "glow": 0.4 }], ["royal", "Flamingo Royale", 1500, { "glow": 0.12, "spark": "ffd76a", "top": 1 }]] }
+const SWATCH := { "shark:classic": "2fb4c0", "shark:hat": "ffb23e", "shark:junk": "ff3d6e", "pine:classic": "ffd98a", "pine:tux": "24242c", "pine:captain": "ba202a", "fish:classic": "ff8f73", "fish:scuba": "1896a0", "fish:junk": "ff4682", "shark:gym": "3a4a8c", "shark:hawaii": "f2b632", "shark:street": "3a3a44", "shark:tech": "22c7e8", "pine:shirtless": "3f7f78", "pine:surf": "5b9fb5", "pine:neon": "b03be0", "pine:king": "c8202f", "fish:bikini": "ff6f91", "fish:beach": "35b8b8", "fish:classy": "f6f1ea", "fish:galaxy": "7a4ad8", "coco:classic": "8a5a3a", "coco:hula": "6fb03a", "coco:surf": "3fb3b0", "coco:queen": "1f8a4c", "coco:galaxy": "5a35b8", "flam:classic": "ff6fa5", "flam:chic": "ffc4d6", "flam:party": "ff8a4c", "flam:neon": "ff2bd6", "flam:royal": "e0487f" }
+static func info(k: String, o: String) -> Array:
+	for x in OUTFITS[k]:
+		if x[0] == o: return x
+	return OUTFITS[k][0]
+static func form(k: String, o: String) -> String: return k + "_" + o if info(k, o).size() > 3 else k   # which model file an outfit uses
 const FEST := [0xff3d6e, 0xffc93c, 0x2ec4b6, 0x7b2cbf, 0xff8a3d, 0x3a86ff, 0x8ac926]
 const SURF := {"beach": "sand", "pigs": "sand", "ocean": "reef", "forest": "wood", "wreck": "wood", "street": "road", "junk": "road"}
 const EVENTS := {"beach": "shark", "ocean": "crab", "street": "car", "forest": "vine", "junk": "banner", "wreck": "mast", "pigs": "pig"}

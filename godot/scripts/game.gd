@@ -9,10 +9,15 @@ var cam_yaw := 0.0; var p_yaw := 0.0; var look := Vector3(0, .4, 0); var cam_z :
 static var A := Moves.Pose.new(); static var B := Moves.Pose.new()
 
 func _ready() -> void:
+	var f := Data.form(Save.pick, Save.wears(Save.pick)); var t0 := Time.get_ticks_msec()
+	if not Later.exists(f) and Later.base:   # the one you play with isn't in the first download: wait for it behind the loading picture
+		set_process(false); set_process_input(false); Later.form(f)
+		while not Later.exists(f) and Time.get_ticks_msec() - t0 < 12000: await get_tree().process_frame
+		set_process(true); set_process_input(true)
 	Later.g = self; randomize(); ui = UI.new(); ui.g = self; post = Post.new(); post.setup(self); add_child(post); add_child(ui); view.add_child(world); world.setup(self)
 	view.add_child(cam); cam.fov = 62; cam.near = .1; cam.far = 300; cam.position = Vector3(0, 1.6, 6); cam.current = true
 	owl.setup(self); world.add_child(owl); events.g = self; world.add_child(events); shade = world.blob(1.8, .03); world.add_child(shade)
-	for k in Data.ORDER: var r := Runner.new(k); runners[k] = r; world.add_child(r); r.wear(Save.wears(k)); r.position.x = 0.0 if k == Save.pick else 4.6; r.visible = k == Save.pick
+	for k in Data.ORDER: var r := Runner.new(k, Save.wears(k)); runners[k] = r; world.add_child(r); r.position.x = 0.0 if k == Save.pick else 4.6; r.visible = k == Save.pick
 	me = runners[Save.pick]; get_window().size_changed.connect(resize); resize(); boot()
 func boot() -> void:
 	mode = "menu"
@@ -27,7 +32,7 @@ func scenes_in(d: String) -> Array:
 func warm_some(n: int) -> bool:   # draw each kind of material once, too small to notice, so its shader is ready before it is needed. A few per frame; false when all are done
 	var hold := Node3D.new(); cam.add_child(hold); hold.position = Vector3(0, 0, -6); var q := BoxMesh.new(); q.size = Vector3.ONE * .002; var left := false
 	for f in DirAccess.get_files_at("res://assets/mat"):
-		var k := f.trim_suffix(".remap"); if Later.warmed.has(k): continue
+		var k := f.trim_suffix(".remap"); if Later.warmed.has(k) or (k.begins_with("char_") and k.get_basename().trim_prefix("char_") not in Data.START): continue
 		if n == 0: left = true; break
 		var m: Material = load("res://assets/mat/" + k); Later.warmed[k] = true; var sig: String = m.shader.resource_path if m is ShaderMaterial and m.shader else k
 		if Later.warmed.has(sig): continue   # same shader, other colours
@@ -63,7 +68,7 @@ func resize() -> void:
 
 # ---------- home, run, game over ----------
 func choose(k: String) -> void:
-	stop_trying(); Save.pick = k; Save.store(); me = runners[k]; sel_t = 0; spin_l = 0; spin_v = 0; ui.dress()
+	stop_trying(); Save.pick = k; Save.store(); me = runners[k]; me.wear(Save.wears(k)); sel_t = 0; spin_l = 0; spin_v = 0; ui.dress()
 var spin_l := 0.0; var spin_v := 0.0   # tap the character: one slow turn all the way round. Another tap on the way adds one more
 func spin() -> void: spin_l = minf(spin_l + TAU, 9.5); turn = ""
 func spin_tick(dt: float) -> void:
@@ -76,7 +81,7 @@ func _unhandled_input(e: InputEvent) -> void:   # a tap no button took (a finger
 	if absf(p.x) < .75 and p.y > -.15 and p.y < 2.2: spin()
 var turn := ""; var turn_t := 0.0; var turn_at := 6.0   # looking round on the home screen
 func look_round(d: int) -> void: turn = "turnr" if d > 0 else "turnl"; turn_t = 0; turn_at = menu_t + 7 + randf() * 5
-func cycle(d: int) -> void: choose(Data.ORDER[(Data.ORDER.find(Save.pick) + d + 3) % 3]); look_round(d)
+func cycle(d: int) -> void: choose(Data.ORDER[(Data.ORDER.find(Save.pick) + d + Data.ORDER.size()) % Data.ORDER.size()]); look_round(d)
 func stop_trying() -> void:
 	if trying:
 		trying = ""
@@ -91,12 +96,25 @@ func price(id: String) -> int:
 		if o[0] == id:
 			return o[2]
 	return 0
+func to_open(k: String) -> Array:   # can you open this character now, and what does the button say? [yes or no, words before the coin or alone, words after the coin]
+	var u: Dictionary = Data.UNLOCK[k]; var runs := int(Save.stats.get("runs", 0))
+	if u.has("coins"): return [true, "Unlock", Data.commas(u.coins)] if Save.coins >= u.coins else [false, "", Data.commas(u.coins - Save.coins) + " more to unlock"]
+	if u.has("meters"): return [Save.best >= u.meters, "Unlock" if Save.best >= u.meters else "Run %s m to unlock" % Data.commas(u.meters), ""]
+	if u.has("runs"): return [runs >= u.runs, "Unlock" if runs >= u.runs else "%d more run%s to unlock" % [u.runs - runs, "" if u.runs - runs == 1 else "s"], ""]
+	return [false, u.get("soon", "Coming soon"), ""]
+func unlock() -> void:
+	var k := Save.pick
+	if Save.is_open(k) or not to_open(k)[0]: return
+	Save.coins -= int(Data.UNLOCK[k].get("coins", 0)); Save.owned["char:" + k] = 1; Save.store(); sel_t = 0; spin(); ui.dress(trying); Sound.play("fanfare"); Save.buzz(40)
 func buy() -> void:
+	if not Save.is_open(Save.pick): unlock(); return
 	var c := price(trying)
 	if not trying or Save.coins < c:
 		return
 	Save.coins -= c; Save.owned[Save.pick + ":" + trying] = 1; outfit(trying); Sound.play("fanfare"); Save.buzz(40)
-func play() -> void: stop_trying(); preview = ""; start()
+func play() -> void:
+	if not Save.is_open(Save.pick): return
+	stop_trying(); preview = ""; start()
 func start(up := false) -> void:
 	if mode == "load": return
 	if not Later.ready_for(Save.map): mode = "load"; ui.loading(0); await get_tree().process_frame; await Later.wait(Save.map); ui.loaded()   # you were quicker than the download
@@ -133,6 +151,7 @@ func home() -> void:
 	reset()
 	menu_t = 0; turn = ""; turn_at = 6
 	for k in runners:
+		runners[k].wear(Save.wears(k))
 		runners[k].last_key = ""
 		runners[k].position.x = 0.0 if k == Save.pick else 4.6
 	ui.home()
@@ -486,14 +505,15 @@ func menu_tick(dt: float) -> void:
 	if turn_t > 1.17: turn = ""
 	if menu_t > turn_at: look_round([-1, 1].pick_random())
 	spin_tick(dt); var at := Data.ORDER.find(Save.pick)
-	for i in 3:   # only the chosen one is on the beach; the others wait out of view
+	var n := Data.ORDER.size()
+	for i in n:   # only the chosen one is on the beach; the others wait out of view
 		var r: Runner = runners[Data.ORDER[i]]
-		var to: float = [0.0, -4.6, 4.6][(i - at + 3) % 3]
+		var rel := (i - at + n) % n; var to := (n - rel if rel * 2 > n else -rel) * 4.6
 		if absf(to - r.position.x) > 6:
 			r.position.x = to
 		r.position.x += (to - r.position.x) * (1 - exp(-9 * dt))
 		r.rotation = Vector3(0, PI - r.position.x * .22 - (spin_l if r == me else 0.0), 0)
-		r.visible = absf(r.position.x) < 4
+		r.visible = absf(r.position.x) < 4 and not r.blank
 		if not r.visible:
 			continue
 		var q := exp(-sel_t * 4.5) * sin(sel_t * 17) * .14 if r == me else 0.0; r.body.scale = Vector3(1 + q * .6, 1 - q, 1 + q * .6) * r.sc; r.body.rotation = Vector3.ZERO; r.body.position = Vector3(0, maxf(0, sin(minf(1, sel_t * 2.6) * PI)) * .35 if r == me else 0.0, 0); r.stance(menu_t, r == me); r.mv_dt = dt; r.mv_tau = .16

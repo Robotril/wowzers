@@ -19,15 +19,27 @@ func _init() -> void:
 		n.free()
 	var prop := func(x: String) -> bool: return ("props/" + x.get_basename()) in code or used.has(x.get_basename().trim_suffix("_lo").trim_suffix("_far"))
 	var core := {}; var rest := {}
-	for p in ls("legs", mine) + ls("things", mine) + ls("props", prop) + ls("char", func(_x): return true) + [A + "life.scn", "res://main.tscn"]: walk(p, core)
+	var own := ls("char", func(x): return x.ends_with(".json") and x.get_basename() not in Data.START).map(func(x): return x.get_file().get_basename())   # characters and outfits with a model of their own: one pack each
+	var mine_too := func(x: String) -> bool: return not own.any(func(n): return x in [n + ".json", n + ".res", n + "_skin.res"])
+	for p in ls("legs", mine) + ls("things", mine) + ls("props", prop) + ls("char", mine_too) + [A + "life.scn", "res://main.tscn"]: walk(p, core)
 	for p in ls("legs", func(x): return not mine.call(x)) + ls("things", func(x): return not mine.call(x)) + ls("props", func(x): return not prop.call(x)): walk(p, rest)
-	for p in ls("mat", func(_x): return true):   # materials the code asks for by name, and any that nothing uses
+	var had := {}
+	for n in own:
+		var seen := {}
+		for x in [".json", ".res", "_skin.res"]: walk(A + "char/" + n + x, seen)
+		var l := []
+		for p in seen:
+			if core.has(p): continue
+			if p.begins_with(A): l.append(p); had[p] = 1; rest.erase(p)
+			else: core[p] = 1   # shaders
+		var h2 := FileAccess.open("res://build/skin_" + n + ".txt", FileAccess.WRITE); h2.store_string("\n".join(l)); h2.close()
+	for p in ls("mat", func(x): return not had.has(A + "mat/" + x)):   # materials the code asks for by name, and any that nothing uses
 		if not core.has(p): walk(p, core if p.ends_with("_walk.tres") else rest)
 	var out := []
 	for p in rest:
 		if not core.has(p) and p.begins_with(A) and (not p.begins_with(A + "tex") or p.get_file().get_basename() not in code): out.append(p)
 	var skins := []
-	for k in ["shark", "pine", "fish"]:
+	for k in Data.START:
 		var t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(A + "char/" + k + ".json")).tex
 		for o in t:
 			if o != "classic" and t[o] != t.classic: skins.append(A + "tex/" + t[o] + ".webp")

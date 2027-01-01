@@ -13,7 +13,7 @@ var g: Game; var rem := 16.0; var W := 390.0; var H := 844.0; var wide := false;
 var spicy: Font = load("res://assets/fonts/spicy-rice.ttf"); var bold: Font = load("res://assets/fonts/overlock-black.ttf"); var fonts := {}
 var hud: Control; var menu: Control; var dlg: Control; var panel: Control; var panel_kind := ""; var cover: Control; var fxl: Control; var life_a: Art; var boost_a: Art; var boost_on := false; var solids := {}
 var d_num: Label; var d_m: Label; var d_best: Label; var bar: Art; var close := .4; var coin_box: Control; var coin_n: Label; var zone_l: Label; var hint_l: Label; var nm_l: Label; var qte: Control; var q_label: Label; var q_key: Label; var q_ring: Art; var q_icon: TextureRect; var q_p := 0.0; var q_ok := false; var cue_a: Art; var cue_k := ""
-var name_l: Label; var dots: Control; var pic: TextureRect; var purse_l: Label; var buy_b: Button; var map_b: Button; var go: Control; var play_b: Button; var streaks: ColorRect; var burst: ColorRect; var pow_a: Art; var last_d := 0; var coin_c := 0; var last_over := []; var tw := {}; var worn := ""
+var name_l: Label; var dots: Control; var pic: TextureRect; var purse_l: Label; var buy_b: Button; var map_b: Button; var go: Control; var lock_b: HBoxContainer; var play_b: Button; var streaks: ColorRect; var burst: ColorRect; var pow_a: Art; var last_d := 0; var coin_c := 0; var last_over := []; var tw := {}; var worn := ""
 
 func _ready() -> void: mouse_filter = MOUSE_FILTER_IGNORE; root.mouse_filter = MOUSE_FILTER_IGNORE; add_child(root); touch = DisplayServer.is_touchscreen_available()
 func fit() -> void:   # any change of screen size lays everything out again
@@ -90,10 +90,10 @@ func ink(b: Button, c: Color) -> void:
 		b.add_theme_color_override(n, c)
 func round_btn(n: String, size: float, act: Callable, sw := 2.6) -> Button: var b := button(INK, DEEP, R(size), act, .9); b.icon = icon(n, R(1.25), Color.WHITE, sw); b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_theme_constant_override("icon_max_width", roundi(R(1.25))); b.custom_minimum_size = Vector2.ONE * R(size); return b
 func big(t: String, size: float, act: Callable) -> Button:   # the yellow button: it has a thick orange edge underneath and presses down onto it
-	var b := button(Color.TRANSPARENT, Color.TRANSPARENT, R(3), act, 1.0); style(b, R(size), true); ink(b, INK); b.text = t; var a := Art.new(); a.show_behind_parent = true; a.set_anchors_preset(PRESET_FULL_RECT); b.add_child(a)
+	var b := button(Color.TRANSPARENT, Color.TRANSPARENT, R(3), act, 1.0); style(b, R(size), true); ink(b, INK); b.add_theme_color_override("font_disabled_color", INK); b.text = t; var a := Art.new(); a.show_behind_parent = true; a.set_anchors_preset(PRESET_FULL_RECT); b.add_child(a)
 	a.f = func(c: Art) -> void:
-		var dn := b.button_pressed; var e := R(.1 if dn else .4); var o := R(.22); var y := R(.3) if dn else 0.0; var s := b.size; var rad := s.y / 2; var hot := b.is_hovered() and not touch
-		c.draw_style_box(box(INK, rad + o), Rect2(-o, y - o, s.x + o * 2, s.y + o * 2 + e)); c.draw_style_box(box(PINK, rad), Rect2(0, y + e, s.x, s.y)); c.draw_style_box(box(Color("ffd866") if hot else GOLD, rad), Rect2(0, y, s.x, s.y))
+		var dn := b.button_pressed; var off := b.disabled; var e := R(.1 if dn else .4); var o := R(.22); var y := R(.3) if dn else 0.0; var s := b.size; var rad := s.y / 2; var hot := b.is_hovered() and not touch
+		c.draw_style_box(box(INK, rad + o), Rect2(-o, y - o, s.x + o * 2, s.y + o * 2 + e)); c.draw_style_box(box(Color("7e90a3") if off else PINK, rad), Rect2(0, y + e, s.x, s.y)); c.draw_style_box(box(Color("b9c6d2") if off else Color("ffd866") if hot else GOLD, rad), Rect2(0, y, s.x, s.y))
 	var redo := func(): a.queue_redraw()
 	for st in ["pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(st, pad(box(Color.TRANSPARENT, 0), 0, R(.6), 0, 0))
@@ -205,14 +205,14 @@ func build_menu() -> void:
 	put(round_btn("left", a / rem, func(): g.cycle(-1), 3.4), menu, ax, ay, a, a); put(round_btn("right", a / rem, func(): g.cycle(1), 3.4), menu, W - ax - a, ay, a, a)
 	put(round_btn("gear", 3, func(): open_panel("settings")), menu, W - 12 - R(3), 12, R(3), R(3)); put(round_btn("trophy", 3, func(): open_panel("records")), menu, 12, 12, R(3), R(3))
 	var pu := hbox(.45); put(pu, menu, 12 + R(3.7), 12, 100, R(3)); pu.alignment = BoxContainer.ALIGNMENT_BEGIN; pu.add_child(coin_art(1.35)); purse_l = text("0", 1.35, true, .2); purse_l.size_flags_vertical = SIZE_SHRINK_CENTER; pu.add_child(purse_l)
-	var nh := R(1.5 if short else 2.1); var oh := R(2.5 if short else 2.75); var gh := R(3 + 4.3 + 1) if not short else R(3 + 3.5 + .9); var bot := R(.3) if short else R(1) if wide else R(1.5); var by := H - bot - (0.0 if wide else gh + R(.85)); dots = hbox(.2); dots.alignment = BoxContainer.ALIGNMENT_CENTER; put(dots, menu, 0, by - oh, W, oh)
+	var nh := R(1.5 if short else 2.1); var oh := R(2.5 if short else 2.75); var gh := R(3 + 4.3 + 1) if not short else R(3 + 3.5 + .9); var bot := R(.3) if short else R(1) if wide else R(1.5); var by := H - bot - (0.0 if wide else gh + R(.85)); dots = hbox(0); dots.alignment = BoxContainer.ALIGNMENT_CENTER; put(dots, menu, 0, by - oh, W, oh)
 	name_l = put(para(text("", nh / rem, true, .14), W, true), menu, 0, by - oh - R(0 if short else .35) - nh * 1.15, W, nh * 1.2); go = Control.new(); go.mouse_filter = MOUSE_FILTER_IGNORE; var bw := minf(R(17), W * .23) if wide else minf(R(19), W * .76); var gw := maxf(bw, R(17))
 	put(go, menu, W - maxf(W * .04, 16) - (bw + gw) / 2 if wide else W / 2 - gw / 2, H - (maxf(H * .07, R(1.2)) if wide else bot) - gh, gw, gh)
 	if wide:
 		go.position.x = minf(go.position.x, W - 8 - gw)
 	map_b = button(INK, DEEP, R(2), func(): open_panel("maps")); go.add_child(map_b); var mr := hbox(.7); mr.name = "row"; map_b.add_child(mr); mr.position = Vector2(R(.3), R(.3)); pic = TextureRect.new(); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.custom_minimum_size = Vector2(R(3.4), R(2.4)); rounded(pic, .5); mr.add_child(pic)
 	var ml := text("", 1.1, false); ml.name = "t"; mr.add_child(ml); mr.add_child(pict("right", 1, Color.WHITE, 3.4)); buy_b = button(Color.WHITE, Color.WHITE, R(2), g.buy); go.add_child(buy_b); buy_b.visible = false; buy_b.add_theme_stylebox_override("disabled", box(INK, R(2))); var br := hbox(.4); br.name = "row"; br.position = Vector2(R(1.2), 0); buy_b.add_child(br)
-	var ph := R(3.5 if short else 4.3); play_b = big("Play", 1.9 if short else 2.4, g.play); put(play_b, go, gw / 2 - bw / 2, gh - ph, bw, ph)
+	var ph := R(3.5 if short else 4.3); play_b = big("Play", 1.9 if short else 2.4, g.play); put(play_b, go, gw / 2 - bw / 2, gh - ph, bw, ph); lock_b = hbox(.6); lock_b.alignment = BoxContainer.ALIGNMENT_CENTER; lock_b.mouse_filter = MOUSE_FILTER_IGNORE; lock_b.set_anchors_preset(PRESET_FULL_RECT); lock_b.offset_bottom = -R(.15); play_b.add_child(lock_b); lock_b.add_child(pict("lock", 1.4 if short else 1.8, INK, 3.0)); lock_b.add_child(text("Locked", 1.9 if short else 2.4, true, 0, INK)); lock_b.visible = false
 func rounded(t: TextureRect, r: float) -> void:   # picture with round corners; r is a share of its height
 	var m := ShaderMaterial.new(); m.shader = g.world.code("shader_type canvas_item;\nuniform float r = 0.5; uniform float a = 1.4; uniform float dim = 0.0; uniform vec2 crop = vec2(1.0);\nvoid fragment() { vec2 p = (abs(UV - 0.5) ) * vec2(a, 1.0) - (vec2(a, 1.0) * 0.5 - r); float d = length(max(p, 0.0)) - r; vec4 c = texture(TEXTURE, 0.5 + (UV - 0.5) * crop); float g = dot(c.rgb, vec3(0.3, 0.6, 0.1)); COLOR = vec4(mix(c.rgb, vec3(g) * 0.6, dim), c.a * (1.0 - smoothstep(-fwidth(d), 0.0, d))); }"); m.set_shader_parameter("r", r); var s := t.custom_minimum_size; m.set_shader_parameter("a", s.x / s.y); m.set_shader_parameter("crop", Vector2(minf(1, s.x / s.y / 1.6), minf(1, 1.6 / (s.x / s.y)))); t.stretch_mode = TextureRect.STRETCH_SCALE; t.material = m; t.mouse_filter = MOUSE_FILTER_IGNORE
 func draw_logo(c: Art, px: float) -> void:
@@ -274,32 +274,34 @@ func dress(flash := "") -> void:   # name, a colour dot for each outfit (tap a l
 	for o in Data.OUTFITS[Save.pick]:
 		var locked := not Save.owns(Save.pick, o[0])
 		var b := button(Color.TRANSPARENT, Color.TRANSPARENT, R(1.4), g.outfit.bind(o[0]))
-		b.custom_minimum_size = Vector2(R(2.9), R(2.5 if short else 2.75))
+		b.custom_minimum_size = Vector2(minf(R(2.9), (W - R(1)) / Data.OUTFITS[Save.pick].size()), R(2.5 if short else 2.75)); var top: bool = o.size() > 3 and o[3].has("top")
+		if Later.coming.has(Data.form(Save.pick, o[0])): b.modulate.a = .5   # on its way
 		var col := Color(Data.SWATCH[Save.pick + ":" + o[0]])
 		if locked:
 			col = col.lerp(Color("4a5f75"), .55)
 		var sel: bool = o[0] == on; var a := Art.new()
 		a.f = func(c: Art) -> void:
 			var m := c.size / 2; var r := R(.875) * (1.12 if sel else 1.0); var q := R(.95)
-			if sel: c.draw_circle(m, r + R(.22), INK, true, -1, true)
-			c.draw_circle(m, r, Color.WHITE if sel else INK, true, -1, true); c.draw_circle(m, r - R(.22), col, true, -1, true)
+			if sel: c.draw_circle(m, r + R(.34 if top else .22), INK, true, -1, true)
+			if sel and top: c.draw_circle(m, r + R(.2), GOLD, true, -1, true)
+			c.draw_circle(m, r, Color.WHITE if sel else GOLD if top else INK, true, -1, true); c.draw_circle(m, r - R(.22), col, true, -1, true)
 			if locked: c.draw_texture_rect(icon("lock", q), Rect2(m - Vector2.ONE * q / 2, Vector2.ONE * q), false)
 		a.set_anchors_preset(PRESET_FULL_RECT); b.add_child(a); dots.add_child(b)
 	var mix := Save.map == "mix"; pic.texture = load("res://assets/maps/" + ("junk" if mix else Save.map) + ".webp"); var row: HBoxContainer = map_b.get_node("row"); row.get_node("t").text = "Surprise me" if mix else Data.THEMES[Save.map].name; row.reset_size(); map_b.size = Vector2(row.get_combined_minimum_size().x + R(1.3), R(3)); map_b.position = Vector2(go.size.x / 2 - map_b.size.x / 2, 0); map_b.pivot_offset = map_b.size / 2; row.size.y = R(2.4)
-	map_b.visible = g.trying == ""
-	buy_b.visible = g.trying != ""
-	if g.trying == "":
+	var mine := Save.is_open(Save.pick); play_b.disabled = not mine; play_b.text = "Play" if mine else ""; lock_b.visible = not mine; play_b.get_child(0).queue_redraw()
+	buy_b.visible = not mine or g.trying != ""
+	map_b.visible = not buy_b.visible
+	if map_b.visible:
 		return
-	var need := g.price(g.trying) - Save.coins
 	var br: HBoxContainer = buy_b.get_node("row")
 	for c in br.get_children():
 		br.remove_child(c)
 		c.queue_free()
-	buy_b.disabled = need > 0
-	var tc := Color.WHITE if need > 0 else INK
-	if need <= 0:
-		br.add_child(text("Buy", 1.15, false, 0, tc))
-	br.add_child(coin_art(1.35)); br.add_child(text(Data.commas(need) + " more to buy" if need > 0 else Data.commas(g.price(g.trying)), 1.15, false, 0, tc)); buy_b.size = Vector2(br.get_combined_minimum_size().x + R(2.4), R(3)); br.size.y = R(3); buy_b.position = Vector2(go.size.x / 2 - buy_b.size.x / 2, 0); buy_b.pivot_offset = buy_b.size / 2; buy_b.scale = Vector2.ONE * .95; anim(buy_b, "in").tween_property(buy_b, "scale", Vector2.ONE, .18)
+	var cost := g.price(g.trying) if g.trying else 0; var say: Array = g.to_open(Save.pick) if not mine else [true, "Buy", Data.commas(cost)] if Save.coins >= cost else [false, "", Data.commas(cost - Save.coins) + " more to buy"]
+	buy_b.disabled = not say[0]; var tc := INK if say[0] else Color.WHITE
+	if say[1]: br.add_child(text(say[1], 1.15, false, 0, tc))
+	if say[2]: br.add_child(coin_art(1.35)); br.add_child(text(say[2], 1.15, false, 0, tc))
+	buy_b.size = Vector2(br.get_combined_minimum_size().x + R(2.4), R(3)); br.size.y = R(3); buy_b.position = Vector2(go.size.x / 2 - buy_b.size.x / 2, 0); buy_b.pivot_offset = buy_b.size / 2; buy_b.scale = Vector2.ONE * .95; anim(buy_b, "in").tween_property(buy_b, "scale", Vector2.ONE, .18)
 
 # ---------- in the run ----------
 func run() -> void:
@@ -396,6 +398,8 @@ func over(d: int, was: int, opened: Array, fresh := true) -> void:
 	v.add_child(para(text(Data.JOKES[g.events.kind][0], 2.0 if short else clampf(W * .086 / rem, 1.9, 3.3)), iw)); v.add_child(gap(.5)); v.add_child(para(text(last_joke, 1.15, false), iw)); v.add_child(gap(.5 if short else 1.0))
 	var st := hbox(.4); var ns := 3.2 if short else clampf(W * .18 / rem, 4, 5.8); var n := text("0", ns); st.add_child(n); var u := text("m", 1.15, false); u.size_flags_vertical = SIZE_SHRINK_END; n.resized.connect(func(): u.custom_minimum_size.y = u.get_theme_font("font").get_height(u.get_theme_font_size("font_size")) + n.get_theme_font("font").get_descent(n.get_theme_font_size("font_size")) * .75; u.vertical_alignment = VERTICAL_ALIGNMENT_TOP); st.add_child(u); var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL; st.add_child(sp); var bv := vbox(0); bv.size_flags_vertical = SIZE_SHRINK_END; var bl := text("Your best", 1.15, false); bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; bv.add_child(bl); var bh := hbox(.3); bh.alignment = BoxContainer.ALIGNMENT_END; bh.add_child(text(Data.commas(Save.best), 1.5)); var bm := text("m", 1.15, false); bm.size_flags_vertical = SIZE_SHRINK_END; bh.add_child(bm); bv.add_child(bh); st.add_child(bv); v.add_child(st); v.add_child(gap(.8))
 	var can := ""
+	for k in Data.ORDER:
+		if can == "" and not Save.is_open(k) and Save.coins >= Data.UNLOCK[k].get("coins", 1e12): can = Data.NAMES[k]
 	for o in Data.OUTFITS[Save.pick]:
 		if can == "" and not Save.owns(Save.pick, o[0]) and Save.coins >= o[2]:
 			can = o[1]
@@ -507,7 +511,7 @@ func pick_map(id: String) -> void:
 	if Save.map_open(id): Save.map = id; Save.store(); g.preview = ""; close_panel(); g.reset(); dress()
 	else: g.preview = id; g.reset(); open_panel("maps")
 func records_board(v: Control, iw: float) -> void:   # a departures board: every tile clatters through the alphabet and locks in
-	v.add_child(para(text("Your ten longest runs.", 1.05, false), iw)); v.add_child(gap(1.2)); var rows := []; var SC := {"shark": "SHARK", "pine": "PINE ", "fish": "FISH "}; var SM := {"beach": "SHORE", "street": "BAYST", "forest": "MANGR", "ocean": "REEF ", "junk": "JUNK ", "wreck": "WRECK", "pigs": "PIGS "}
+	v.add_child(para(text("Your ten longest runs.", 1.05, false), iw)); v.add_child(gap(1.2)); var rows := []; var SC := {"shark": "SHARK", "pine": "PINE ", "fish": "FISH ", "coco": "COCO ", "flam": "FLAM "}; var SM := {"beach": "SHORE", "street": "BAYST", "forest": "MANGR", "ocean": "REEF ", "junk": "JUNK ", "wreck": "WRECK", "pigs": "PIGS "}
 	for i in 10: var r = Save.runs[i] if i < Save.runs.size() else null; rows.append([str(i + 1).lpad(2), SC.get(r.c, "?    ") if r else "-----", SM.get(r.m, "?    ") if r else "-----", str(int(r.d)).pad_zeros(5) if r else "-----", r != null and r.get("last", false)])
 	var FL := " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-"; var t0 := Time.get_ticks_msec(); var fz := minf(R(.95), (iw - R(1)) / (17 * 1.02 + 3 * .45 + 17 * .13)); var tile := Vector2(fz * 1.02, fz * 1.5); var bd := PanelContainer.new(); bd.add_theme_stylebox_override("panel", pad(box(Color("081a30"), R(.8)), R(.5), R(.7))); var a := Art.new(); a.custom_minimum_size = Vector2(iw - R(1), 10 * (tile.y + R(.4)) - R(.2)); bd.add_child(a)
 	a.f = func(c: Art) -> void:

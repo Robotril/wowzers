@@ -182,14 +182,15 @@ func build_things() -> void:
 func build_life() -> void:
 	open("life"); mesh_cache.clear(); scene(j.tree, A + "life.scn"); var f := FileAccess.open(A + "life.json", FileAccess.WRITE); f.store_string(JSON.stringify(j.extra))
 func build_chars() -> void:
-	for k in ["shark", "pine", "fish"]:
+	for k in Array(DirAccess.get_files_at(R)).filter(func(x): return x.begins_with("char_") and x.ends_with(".json")).map(func(x): return x.trim_prefix("char_").get_basename()):
 		open("char_" + k); mesh_cache.clear(); var u := {"u_map": tex(j.tex.classic), "u_shin": 22.0, "u_spec": Vector3.ONE * .133}; var defs := ["MAP", "RIM 1.0", "RIM_POW 2.6", "SKIN"]
 		if j.nmap: defs.append("NMAP"); u.u_nmap = tex(j.nmap)
+		if j.glow: defs.append("EMAP"); u.u_emis = Vector3.ONE * j.glow
 		var me := geo(int(j.g), material(shader("phong", [], defs), u, "char_" + k), true); save(me, A + "char/" + k + ".res")
 		var sk := Skin.new(); for i in j.bones.size(): var m: Array = j.bones[i].ib; sk.add_bind(i, Transform3D(v3(m.slice(0, 3)), v3(m.slice(4, 7)), v3(m.slice(8, 11)), v3(m.slice(12, 15))))
 		save(sk, A + "char/" + k + "_skin.res")
 		for h in j.hats: scene(j.hats[h], A + "char/" + k + "_" + h + ".scn")
-		var d := j.duplicate(); for x in ["geos", "mats", "hats", "g", "nmap"]: d.erase(x)
+		var d := j.duplicate(); for x in ["geos", "mats", "hats", "g", "nmap", "glow"]: d.erase(x)
 		for b in d.bones: b.erase("ib"); b.erase("t")
 		d.hats = j.hats.keys(); var f := FileAccess.open(A + "char/" + k + ".json", FileAccess.WRITE); f.store_string(JSON.stringify(d))
 func build_moves() -> void:   # recorded movement, as plain numbers

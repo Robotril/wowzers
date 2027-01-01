@@ -68,6 +68,12 @@ func shop() -> void:
 	for o in Data.OUTFITS.shark:
 		if o[0] not in ["hat", "classic"]: g.outfit(o[0])
 	g.play(); ok("a try-on comes off when you run", Save.wears("shark") == "hat" and g.me.worn == "hat")
+	g.home(); Save.coins = 999; g.choose("coco"); g.play(); ok("a locked character can be looked at, not played", g.mode == "menu" and g.me.key == "coco" and not Save.is_open("coco"))
+	g.buy(); ok("can't unlock at 999 coins", not Save.is_open("coco") and Save.coins == 999)
+	Save.coins = 1260; g.outfit("hula"); ok("its outfits can be tried on", g.me.form == "coco_hula"); g.buy(); ok("unlocks for 1,000 and keeps the try-on", Save.is_open("coco") and Save.coins == 260 and not Save.owns("coco", "hula") and g.trying == "hula")
+	g.buy(); ok("then the outfit can be bought", Save.owns("coco", "hula") and Save.coins == 10 and Save.wears("coco") == "hula")
+	g.choose("flam"); ok("the other one stays locked", not Save.is_open("flam")); g.choose("coco"); g.play(); ok("and played", g.mode == "run" and g.me.form == "coco_hula"); g.home()
+	g.choose("shark"); g.outfit("hat"); g.play()
 	var n := 0; g.s.owl_next = 1e9; g.s.q_at = 1e9
 	for i in 1500:
 		for c in g.world.coins:
@@ -82,6 +88,16 @@ func shop() -> void:
 		steps = maxi(steps, g.lesson.step); go(1)
 	ok("the practice run can be finished (reached step %d)" % steps, Save.lesson_done and g.mode == "run"); Save.lesson_done = true
 	Save.frozen = false; Save.coins = 77; Save.pick = "pine"; Save.store(); Save.coins = 0; Save.pick = "shark"; Save._ready(); ok("progress is saved and read back", Save.coins == 77 and Save.pick == "pine"); DirAccess.remove_absolute(Save.FILE); Save.frozen = true
+func wardrobe() -> void: wear_all(Data.START)
+func wardrobe2() -> void: wear_all(["coco", "flam"])
+func wear_all(who: Array) -> void:   # every outfit of every character: worn, standing on the ground, running
+	g.home(); Save.coins = 0
+	for k in who:
+		for o in Data.OUTFITS[k]:
+			Save.owned["char:" + k] = 1; Save.owned[k + ":" + o[0]] = 1; g.choose(k); g.outfit(o[0]); var tall := 0.0; go(20); tall = (g.me.global_transform * g.me.skel.transform * g.me.skel.get_bone_global_pose(g.me.idx.Head)).origin.y * g.me.sc; g.play(); var bad := ""; g.jump(); go(40); g.slide(); go(40)
+			if g.mode != "run" or g.me.form != Data.form(k, o[0]) or g.me.worn != o[0]: bad = "not worn"
+			if is_nan(g.me.body.position.y) or absf(g.me.lowest()) > .35: bad = "not on the ground: %.2f" % g.me.lowest()
+			ok("%s %s runs, jumps and slides (head at %.2f) %s" % [k, o[0], tall, bad], bad == ""); g.home()
 func soak() -> void:   # long runs with random moves and no way to lose: nothing may break, however far you get
 	var far := 0
 	for th in ["mix", "ocean", "wreck"]:

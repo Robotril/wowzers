@@ -5,6 +5,7 @@ var best := 0; var pick := "shark"; var map := "mix"; var turned := false; var l
 var gfx := "auto"; var haptics := true; var music := 1.0; var sfx := 1.0; var muted := false
 var outfit := {}; var owned := {}; var coins := 0; var cards := 0; var runs := []; var stats := {}
 const KEYS := ["best", "pick", "map", "turned", "lesson_done", "gfx", "haptics", "music", "sfx", "outfit", "owned", "coins", "cards", "runs", "stats"]
+var kept := "shark"
 var frozen := false   # tests don't touch the real save
 
 func _ready() -> void:
@@ -14,7 +15,8 @@ func _ready() -> void:
 			if d.has(k):
 				if typeof(get(k)) == typeof(d[k]) or (d[k] is float and (get(k) is int or get(k) is float)):
 					set(k, d[k])
-	if pick not in Data.ORDER: pick = "shark"
+	if pick not in Data.ORDER or not is_open(pick): pick = "shark"
+	kept = pick
 	if not map_open(map): map = "mix"
 func from_web():
 	if not OS.has_feature("web"): return null
@@ -25,11 +27,14 @@ func store() -> void:
 	var d := {}
 	for k in KEYS:
 		d[k] = get(k)
+	if is_open(pick): kept = pick
+	d.pick = kept   # a locked character is only being looked at
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
 func map_open(k: String) -> bool: return k == "mix" or best >= Data.map_need(k)
 func open_maps() -> Array: return Data.THEMES.keys().filter(map_open)
+func is_open(c: String) -> bool: return not Data.UNLOCK.has(c) or owned.has("char:" + c)   # is this character yours?
 func owns(c: String, o: String) -> bool: return o == "classic" or owned.has(c + ":" + o)
 func wears(c: String) -> String: var o: String = outfit.get(c, "classic"); return o if owns(c, o) else "classic"
 func buzz(ms: int) -> void:

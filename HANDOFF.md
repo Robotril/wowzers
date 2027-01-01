@@ -11,7 +11,7 @@ A Bahamas-themed 3D endless runner that plays in the browser. No build step: ope
 
 - **Goal:** outrun the Chickcharney. The score is the distance survived, plus close-call bonuses.
 - **Moves:** change lane, jump, slide, dive (swipe down in the air). Corners are quick-time turns.
-- **Characters:** Shark Man, Pineapple Dude, Fish Girl. Each has three outfits: one free, the others bought for 150 and 500 coins.
+- **Characters:** Shark Man, Pineapple Dude and Fish Girl are yours from the start, with seven outfits each. Coconut Girl and Flamingo Girl start locked and cost 1,000 and 2,000 coins; they have five outfits each, the last one legendary (gold ring, sparkles). You can look at a locked character and try its outfits on, but not run with it.
 - **Maps:** Shoreline and six more that open as the best distance grows, or "Surprise me". Each has its own obstacles and quick-time event.
 - **Coins:** collected in a run, spent on outfits on the home screen. Tap a locked outfit to try it on, then Buy. They do **not** change the score. Outfits a player had already opened by distance stay theirs.
 - **Extras:** boss chase from 2,000 m, day and night, first-run lesson, records, settings.
@@ -23,6 +23,7 @@ A Bahamas-themed 3D endless runner that plays in the browser. No build step: ope
 | `index.html` | The whole game: styles, markup and code |
 | `three.min.js`, `vendor/` | three.js r128, model loader, mesh decoder |
 | `models/*.glb` | Characters, Chickcharney, shark, crab |
+| `models/<character>_<outfit>.glb` | An outfit that is a complete model of its own. Same skeleton as the classic one, so it uses the same movements. About 350 KB each, fetched when somebody looks at it |
 | `models/props/` | Scenery; `_lo` and `_far` are lighter copies for distance |
 | `models/moves.bin` | Running, jumping, rolling, tripping and getting up, baked from the Mixamo files |
 | `music/` | Four music tracks |
@@ -52,6 +53,8 @@ Search for these names:
 | Obstacles | `spawnAt`, `obsTpl` |
 | Quick-time events | `QDEF`, `startQte`, `updateQte`, `startTurnQ` |
 | Outfits and the shop | `OUTFITS` (prices), `owns`, `tryOutfit`, `buyOutfit`, `DYE`, `HATS`, `SWATCH` |
+| What unlocks a character | `UNLOCK`: coins, metres, runs, or "Coming soon" (examples are in the comment above it). Change it in `godot/scripts/data.gd` too |
+| Outfits with their own model | fourth field in `OUTFITS`, `HEADY` (keeps every outfit the same size), `fetchSkin`, `settleSkins` |
 | Home screen scene | `buildStage`, `SUNSET` |
 | Smooth loading of the next road | `legSteps`, `legAhead`, `warm` |
 
@@ -81,7 +84,7 @@ Open `godot/project.godot` in Godot 4.4. It has the same maps, characters, coins
 
 **Hearts and pickups, both versions.** Three hearts; every hit costs one and brings the Chickcharney closer. Conch salad gives one back, a piña colada doubles the score for 12 s, a magnet pulls coins for 10 s, and a phone card (2 in 100 pickups) is an extra life, kept between runs, three at most. Falling into the swamp ends the run whatever you have left. The coin trail (`seedCoins`, `seed_coins`) always follows an open lane.
 
-**Loading in a browser.** The home screen comes up first; `scripts/later.gd` reads in the rest behind it. `tools/web.sh` splits the data in three: `index.pck` (home, beach, Bay Street), `outfits.pck` and `later.pck` (the other maps). Music and end-screen drawings are separate files, and the page itself plays the music (`web/shell.html`). The engine in `web/engine.zip` is Godot 4.4.1 with only the parts this game uses, made by `tools/engine.sh`; it has no physics and no WOFF2, so use TTF fonts. It prints two notes about missing physics and one about an empty font at start; they are harmless. First download: 11 MB, was 30.
+**Loading in a browser.** The home screen comes up first; `scripts/later.gd` reads in the rest behind it. `tools/web.sh` splits the data: `index.pck` (home, beach, Bay Street), `outfits.pck` (recoloured outfits), `later.pck` (the other maps), and one `skin_<name>.pck` per outfit or character with a model of its own, fetched when you look at it (`scripts/later.gd`, `form`). Music and end-screen drawings are separate files, and the page itself plays the music (`web/shell.html`). The engine in `web/engine.zip` is Godot 4.4.1 with only the parts this game uses, made by `tools/engine.sh`; it has no physics and no WOFF2, so use TTF fonts. It prints two notes about missing physics and one about an empty font at start; they are harmless. First download: 11 MB, was 30.
 
 To publish the browser build at https://island-dash-godot.potcake.workers.dev, make it first, then run the publishing command below with `godot` at the end. An iPhone app is exported from here, on a Mac with Xcode and an Apple developer account; that export has not been set up yet.
 
@@ -97,7 +100,7 @@ When a model or sound changes but keeps its name, raise the `?2` after it in `in
 
 ## Saved on the player's device
 
-`idBest` best distance, `idCoins` coins left to spend, `idOwned` outfits bought, `idRuns` top ten, `idStats` totals, `idOutfit`, `bbChar`, `bbMap`, `idSet` settings, `idTut` lesson done. Clearing browser data resets them. There is no online leaderboard.
+`idBest` best distance, `idCoins` coins left to spend, `idOwned` outfits bought and characters unlocked (`char:coco`), `idRuns` top ten, `idStats` totals, `idOutfit`, `bbChar`, `bbMap`, `idSet` settings, `idTut` lesson done. Clearing browser data resets them. There is no online leaderboard.
 
 ## Checked, and not checked
 

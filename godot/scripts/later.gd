@@ -24,18 +24,33 @@ func pack(n: String) -> bool:   # download a pack and open it
 	if not good: push_error(n + " did not open")
 	return good
 func skin(tex: Dictionary, o: String) -> Texture2D:   # an outfit's texture, or the everyday one while it is still on its way
-	var p: String = "res://assets/tex/" + tex[o] + ".webp"
+	var p: String = "res://assets/tex/" + tex.get(o, tex.classic) + ".webp"
 	return load(p if ResourceLoader.exists(p) else "res://assets/tex/" + tex.classic + ".webp")
+var coming := {}
+func exists(f: String) -> bool: return ResourceLoader.exists("res://assets/char/" + f + ".res")
+func form(f: String) -> void:   # a character or outfit with a model of its own comes in a small pack of its own, when you first look at it
+	if exists(f) or not base: return
+	if not coming.has(f): coming[f] = true; await pack("skin_" + f); coming.erase(f)
+	while coming.has(f): await get_tree().process_frame
+func bring(r: Runner, f: String) -> void:
+	await form(f)
+	if exists(f) and g and g.mode == "menu" and Data.form(r.key, r.wish) == f:
+		r.wear(r.wish)
+		if r == g.me: g.sel_t = 0; g.ui.dress()
 func behind() -> void:
 	await prepare(); mark("ready"); core = true
 	if all_in(): return
 	if await pack("outfits"):
-		for r in g.runners.values(): var o: String = r.worn; r.worn = ""; r.wear(o)
+		for r in g.runners.values(): var o: String = r.wish; r.worn = ""; r.wear(o)
+	for k in Data.ORDER: await form(Data.form(k, Save.wears(k))); dress_all()
 	if not await pack("later"): return
 	await prepare()
 	for k in here: here[k] = true
 	mark("maps")
 	if g.mode == "menu" and g.preview: g.reset()
+func dress_all() -> void:
+	if g.mode == "menu" and not g.trying:
+		for k in g.runners: g.runners[k].wear(Save.wears(k))
 func prepare() -> void:   # read in the scenery that has arrived and get its shaders ready
 	var todo := (g.scenes_in("things") + g.scenes_in("legs")).filter(func(x): return not g.world.scenes.has(x)); done = 0; total = todo.size() + 32
 	for k in g.world.prop_info: g.world.load_prop(k); await quiet()

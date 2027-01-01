@@ -5,7 +5,7 @@ class Pose:
 	func _init() -> void: q.resize(22)
 static var bones: Array; static var clips: Dictionary; static var mir: Array; static var frames: Array[PackedVector4Array] = []
 const LEGS := [10, 11, 12, 18, 19, 20]
-const RUNS := {"shark": "run1", "pine": "run2", "fish": "run2"}
+const RUNS := {"shark": "run1", "pine": "run2", "fish": "run2", "coco": "run2", "flam": "run2"}
 static func setup() -> void:
 	if frames.size(): return
 	var h: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/moves.json")); bones = h.bones; clips = h.clips; mir = h.mir

@@ -4,7 +4,7 @@ extends Node3D
 enum { ARM0, ARM1, ELBOW0, ELBOW1, LEG0, LEG1, KNEE0, KNEE1, FOOT0, FOOT1, TORSO, HEAD, HIPS }
 var key := ""; var r := PackedVector3Array(); var hips_pos := Vector3(0, 1.9, 0); var sc := 1.0; var star_y := 0.0; var d: Dictionary
 var body: Node3D      # squash, stretch and lean go on this one
-var skel: Skeleton3D; var mesh: MeshInstance3D; var hat_at: BoneAttachment3D; var K := 1.0; var worn := ""
+var skel: Skeleton3D; var mesh: MeshInstance3D; var spark: Spark; var hat_at: BoneAttachment3D; var K := 1.0; var worn := ""
 var idx := {}; var parent := PackedInt32Array(); var q0: Array[Quaternion] = []; var p0: Array[Vector3] = []; var al: Array[Quaternion] = []; var t: Array[Quaternion] = []; var rest: Array[Quaternion] = []
 var fit_b := PackedInt32Array(); var fit_a: Array[Quaternion] = []; var hip_pq: Quaternion; var hip_s := Vector3.ONE; var touch := {}; var fing: Array = []; var curled := -1.0
 # what is being played now
@@ -14,9 +14,17 @@ static var A := Moves.Pose.new(); static var B := Moves.Pose.new()
 
 static func q4(a) -> Quaternion: return Quaternion(a[0], a[1], a[2], a[3]).normalized()
 static func v3(a) -> Vector3: return Vector3(a[0], a[1], a[2])
-func _init(k: String) -> void:
-	Moves.setup(); key = k; r.resize(13); var f := "res://assets/char/" + k; d = JSON.parse_string(FileAccess.get_file_as_string(f + ".json")); K = d.K; sc = d.sc; star_y = d.starY
-	body = Node3D.new(); body.scale = Vector3.ONE * sc; body.rotation_order = EULER_ORDER_XYZ; add_child(body); rotation_order = EULER_ORDER_XYZ
+func _init(k: String, o := "classic") -> void:
+	Moves.setup(); key = k; r.resize(13); rotation_order = EULER_ORDER_XYZ; var f := Data.form(k, o)
+	if not Later.exists(f): f = k
+	blank = not Later.exists(f); build("fish" if blank else f); wear(o)
+var form := ""; var blank := false; var wish := ""   # the model now on, whether it is only a stand-in until the real one has arrived, and the outfit you asked for
+func build(n: String) -> void:   # put this character together from a model file; outfits with a model of their own come through here too
+	if body: remove_child(body); body.queue_free()
+	form = n; idx = {}; touch = {}; fing = []; curled = -1.0; parent.clear(); fit_b.clear(); last_t.clear(); off.clear(); last_key = ""; worn = ""; spark = null
+	for a in [q0, p0, al, t, rest, fit_a]: a.clear()
+	var f := "res://assets/char/" + n; d = JSON.parse_string(FileAccess.get_file_as_string(f + ".json")); K = d.K; sc = d.sc; star_y = d.starY
+	body = Node3D.new(); body.scale = Vector3.ONE * sc; body.rotation_order = EULER_ORDER_XYZ; add_child(body)
 	skel = Skeleton3D.new(); skel.transform = Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(Vector3.ONE * K), Vector3.ZERO); body.add_child(skel)
 	for i in d.bones.size():
 		var b: Dictionary = d.bones[i]
@@ -39,8 +47,13 @@ func _init(k: String) -> void:
 		off.append(Quaternion.IDENTITY)
 	reset(); sync("menu")
 func wear(o: String) -> void:
+	wish = o; var f := Data.form(key, o)
+	if f != form or blank:
+		if not Later.exists(f): Later.bring(self, f); return   # keep the old one on until it is here
+		blank = false; build(f)
 	if worn == o: return
-	worn = o
+	worn = o; var x := Data.info(key, o)
+	if x.size() > 3 and x[3].has("spark") and not spark: spark = Spark.new(Color(x[3].spark)); body.add_child(spark)
 	for c in hat_at.get_children():
 		hat_at.remove_child(c)
 		c.queue_free()
@@ -118,7 +131,7 @@ func stance(tm: float, sel: bool) -> void:   # how each one stands about on the 
 			r[LEG0].z = -.1; r[LEG1].z = .1; r[HEAD] = Vector3(-.04, .12, 0)
 		"pine":
 			r[ARM0] = Vector3(.1, 0, -.05); r[ELBOW0] = Vector3(.3, 0, 0); r[ARM1] = Vector3(.35, 0, .45); r[ELBOW1] = Vector3(2.1 + sin(tm * 5) * .05, 0, .3 + sin(tm * 5) * .18); r[LEG0].z = -.08; r[LEG1].z = .08; r[HEAD] = Vector3(-.03, -.08, .06); r[TORSO].z = .03
-		"fish":
+		"fish", "coco", "flam":
 			r[ARM1] = Vector3(-.15, 0, .55); r[ELBOW1] = Vector3(.25, 0, -1.55); r[ARM0] = Vector3(.05, 0, -.05); r[ELBOW0] = Vector3(.3, 0, 0); r[HIPS].z = .07; r[TORSO].z = -.09; r[LEG0].z = -.12; r[LEG1].z = -.03; r[HEAD] = Vector3(0, -.1, .1)
 	if sel: hips_pos.y += maxf(0, sin(tm * 5)) * .05 * (1.0 if tm < 1.2 else 0.0)
 	if k < 1: var b := sin(k * PI); r[HEAD].z = .12 - sin(k * PI * 2) * .35 * b; r[ARM0] = Vector3(.1 - b * 2.2, 0, -.12 - b * .3); r[ELBOW0].x = .35 + b * 1.2

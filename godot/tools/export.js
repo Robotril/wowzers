@@ -54,14 +54,15 @@ const INPAGE = function () {
     return p.save("props", { props: out });
   };
   job.chars = async () => {
-    const res = []; for (const k of ORDER) {
-      const p = new Pack(), o = skins[k], M = o.mesh; o.scene.updateMatrixWorld(true); const bones = M.skeleton.bones, short = b => b.name.replace(/^mixamorig:?/, "");
+    const res = []; for (const [k, own] of ORDER.flatMap(k => [[k], ...OUTFITS[k].filter(x => x[3]).map(x => [k, x])])) {
+      const key = own ? k + "_" + own[0] : k; if (!await fetchSkin(k, key)) throw new Error("no model " + key);
+      const p = new Pack(), o = skins[key], M = o.mesh; o.scene.updateMatrixWorld(true); const bones = M.skeleton.bones, short = b => b.name.replace(/^mixamorig:?/, "");
       const pw = o.hipInv.clone().invert(), list = bones.map((b, i) => ({ n: short(b), p: bones.indexOf(b.parent), t: [...V(b.position), b.userData.r0 ? 0 : 0], ib: M.skeleton.boneInverses[i].clone().multiply(M.bindMatrix).toArray(), s: V(b.scale), q0: V(b.userData.q0), p0: V(b.userData.p0), al: V(b.userData.al), pos: V(b.position) }));
-      const tex = {}; for (const [of] of OUTFITS[k]) tex[of] = await texName(dyed(k, o, of));
-      const hats = {}; for (const [of] of OUTFITS[k]) { dressSkin(k, o, of); if (o.hat) hats[of] = await p.node(o.hat); }
+      const tex = {}; for (const [of, , , x] of own ? [["classic"]] : OUTFITS[k]) if (!x) tex[of] = await texName(dyed(k, o, of));
+      const hats = {}; for (const [of, , , x] of own ? [["classic"]] : OUTFITS[k]) if (!x) { dressSkin(k, o, of); if (o.hat) hats[of] = await p.node(o.hat); }
       dressSkin(k, o, "classic");
       const g = p.geo(M.geometry, M.material.map);
-      res.push(await p.save("char_" + k, { g, bones: list, hipParent: pw.toArray(), hipPQ: V(o.hipPQ), K: o.K, sc: GLB[k].h / o.K, headY: o.headY, headPos: (o.headY - o.B.Hips.userData.p0.y) * o.K, starY: (1.12 - o.headY) * o.K, tex, nmap: await texName(o.mat.normalMap), hats,
+      res.push(await p.save("char_" + key, { g, glow: own && own[3].glow || 0, bones: list, hipParent: pw.toArray(), hipPQ: V(o.hipPQ), K: o.K, sc: GLB[k].h / o.K * HEADY[k] / o.headY, headY: o.headY, headPos: (o.headY - o.B.Hips.userData.p0.y) * o.K, starY: (1.12 - o.headY) * o.K, tex, nmap: await texName(o.mat.normalMap), hats,
         fing: o.fing.map(f => ({ b: bones.indexOf(f.b), pi: V(f.pi), ax: V(f.ax) })), fit: o.fit.map(f => f ? { b: bones.indexOf(f.b), a: V(f.a) } : null), touch: o.touch.map(([b, q]) => [bones.indexOf(b), ...V(q)]) }));
     }
     const H = MOVES; await __save("moves.bin", b64(new Uint8Array(H.d.buffer, H.d.byteOffset, H.d.byteLength))); await __save("moves.json", btoa(JSON.stringify({ bones: H.bones, clips: H.clips, st: H.st, mir: H.mir }))); return res.join("\n");
