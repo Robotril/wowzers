@@ -1,0 +1,7 @@
+{
+  "appId": "com.potcake.islanddash",
+  "appName": "Island Dash",
+  "webDir": "www",
+  "backgroundColor": "#108da6",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false, "webContentsDebuggingEnabled": false }
+}

@@ -18,7 +18,7 @@ def call(method, path, body=None, ctype="application/json"):
     except urllib.error.HTTPError as e: sys.exit(f"{method} {path.split('?')[0]} -> {e.code} {e.read()[:400].decode(errors='replace')}")
 
 files = sorted(os.path.relpath(os.path.join(d, f), SRC) for d, _, fs in os.walk(SRC) for f in fs) if GODOT else subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n")
-files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", "godot/", ".")) and f not in ("music-10min.mp3", "tropical-loop.wav", "HANDOFF.md", "CREDITS.md")]   # the old music is kept in the repo but no longer used
+files = [f for f in files if f and f.rsplit(".", 1)[-1] in TYPES and not f.startswith(("cloudflare/", "godot/", "app/", ".")) and f not in ("music-10min.mp3", "tropical-loop.wav", "HANDOFF.md", "CREDITS.md")]   # the old music is kept in the repo but no longer used
 manifest = {}
 def squeeze(f): return GODOT and f.endswith((".bin", ".pck", ".js"))
 for f in files:

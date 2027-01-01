@@ -1,0 +1,58 @@
+# Builds the iPhone app on a Mac at GitHub, so you don't need one yourself.
+#  - Every change to app/: builds it, opens it in an iPhone simulator and keeps a screenshot (under "Artifacts").
+#  - Run by hand with "upload" ticked: signs it and sends it to App Store Connect / TestFlight. Needs the secrets listed in app/README.md.
+name: iPhone app
+on:
+  push:
+    paths: ["app/**", ".github/workflows/iphone.yml"]
+  workflow_dispatch:
+    inputs:
+      upload: { description: "Send to TestFlight", type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  simulator:
+    if: ${{ !inputs.upload }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run sync
+        working-directory: app
+      - name: Build
+        working-directory: app/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Open it in a simulator
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(x['udid'] for v in json.load(sys.stdin)['devices'].values() for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" app/ios/App/build/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.potcake.islanddash; sleep 45
+          xcrun simctl io "$ID" screenshot home.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.potcake.islanddash   # fails if it has crashed
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator, path: home.png }
+  testflight:
+    if: ${{ inputs.upload }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    env: { KEY_ID: "${{ secrets.ASC_KEY_ID }}", ISSUER: "${{ secrets.ASC_ISSUER_ID }}", TEAM: "${{ secrets.APPLE_TEAM_ID }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run sync
+        working-directory: app
+      - name: Archive and upload
+        working-directory: app/ios/App
+        run: |
+          KEY="$RUNNER_TEMP/key.p8"; printf '%s' "$ASC_KEY" > "$KEY"
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $AUTH -quiet
+          cat > build/export.plist <<X
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TEAM</string></dict></plist>
+          X
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out $AUTH
+          rm -f "$KEY"
+        env: { ASC_KEY: "${{ secrets.ASC_KEY }}" }

@@ -58,6 +58,10 @@ Search for these names:
 | Home screen scene | `buildStage`, `SUNSET` |
 | Smooth loading of the next road | `legSteps`, `legAhead`, `warm` |
 
+## The iPhone app
+
+`app/` packs the web game into an iPhone app that plays offline. Steps to the App Store are in `app/README.md`, the store text and pictures in `app/store/`. GitHub builds it on a Mac after each change to `app/`.
+
 ## Rules worth keeping
 
 - **Ground is height 0.** Each map's road surface is lined up to 0 with `FLOOR`. A new map needs its own value or feet will sink or float.
@@ -86,7 +90,7 @@ Open `godot/project.godot` in Godot 4.4. It has the same maps, characters, coins
 
 **Loading in a browser.** The home screen comes up first; `scripts/later.gd` reads in the rest behind it. `tools/web.sh` splits the data: `index.pck` (home, beach, Bay Street), `outfits.pck` (recoloured outfits), `later.pck` (the other maps), and one `skin_<name>.pck` per outfit or character with a model of its own, fetched when you look at it (`scripts/later.gd`, `form`). Music and end-screen drawings are separate files, and the page itself plays the music (`web/shell.html`). The engine in `web/engine.zip` is Godot 4.4.1 with only the parts this game uses, made by `tools/engine.sh`; it has no physics and no WOFF2, so use TTF fonts. It prints two notes about missing physics and one about an empty font at start; they are harmless. First download: 11 MB, was 30.
 
-To publish the browser build at https://island-dash-godot.potcake.workers.dev, make it first, then run the publishing command below with `godot` at the end. An iPhone app is exported from here, on a Mac with Xcode and an Apple developer account; that export has not been set up yet.
+To publish the browser build at https://island-dash-godot.potcake.workers.dev, make it first, then run the publishing command below with `godot` at the end. The iPhone app uses the web version, see `app/`.
 
 ## Publishing
 
