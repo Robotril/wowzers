@@ -68,4 +68,5 @@ g_skyc={"type": "vec3", "value": Vector3(0.5, 0.7, 0.9)}
 g_time={"type": "float", "value": 0.0}
 g_crowd={"type": "float", "value": 0.0}
 g_night={"type": "float", "value": 0.0}
+g_wet={"type": "float", "value": 1.0}
 g_off={"type": "float", "value": 0.0}

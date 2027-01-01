@@ -14,7 +14,10 @@ func _ready() -> void:
 	owl.setup(self); world.add_child(owl); events.g = self; world.add_child(events); shade = world.blob(1.8, .03); world.add_child(shade)
 	for k in Data.ORDER: var r := Runner.new(k); runners[k] = r; world.add_child(r); r.wear(Save.wears(k)); r.position.x = 0.0 if k == Save.pick else 4.6; r.visible = k == Save.pick
 	me = runners[Save.pick]; get_window().size_changed.connect(resize); resize(); boot()
-func boot() -> void: mode = "menu"; reset(); ui.home(); await get_tree().process_frame; await get_tree().process_frame; Later.mark("home"); Later.behind()
+func boot() -> void:
+	mode = "menu"
+	if OS.has_feature("web"): ask_weather = str(JavaScriptBridge.eval("((new URLSearchParams(location.search).get('weather') || '').match(/^(sun|fog|rain)$/) || [''])[0]", true))
+	reset(); ui.home(); await get_tree().process_frame; await get_tree().process_frame; Later.mark("home"); Later.behind()
 func scenes_in(d: String) -> Array:
 	var o := []
 	for f in DirAccess.get_files_at("res://assets/" + d):
@@ -38,7 +41,7 @@ func warm_some(n: int) -> bool:   # draw each kind of material once, too small t
 		Later.warmed.own = true
 		for i in 4:
 			if not marks.has(i): mark(i, 0, 0); marks[i].visible = false
-		for m in [marks[0].mesh.material, shade.mesh.material, world.caustic.mesh.material]: var o := MeshInstance3D.new(); o.mesh = q; o.material_override = m; o.cast_shadow = 0; hold.add_child(o)
+		for m in [marks[0].mesh.material, shade.mesh.material, world.caustic.mesh.material, world.drift.rain.material_override]: var o := MeshInstance3D.new(); o.mesh = q; o.material_override = m; o.cast_shadow = 0; hold.add_child(o)
 	await get_tree().process_frame; await get_tree().process_frame; hold.queue_free(); return left
 func on_stage() -> bool: return mode in ["menu", "load"] and preview == ""
 func pick_theme(cur := "") -> String:
@@ -50,7 +53,7 @@ func reset(teach := false) -> void:
 	var th := preview if preview and mode == "menu" and Later.has(preview) else pick_theme()
 	if teach and th not in ["beach", "street"]:
 		th = "beach"
-	leg = world.make_leg(th, "lesson" if teach else "start")
+	world.roll_weather(teach); leg = world.make_leg(th, "lesson" if teach else "start")
 	if not teach:
 		world.populate(-40, world.corner_z() + 24)
 	world.seed_fins(); cam_yaw = 0; p_yaw = 0; s.next_theme = pick_theme(th); place(me)
@@ -173,6 +176,7 @@ func slide() -> void:
 	if s.h > 0: s.dive = true; s.vy = minf(s.vy, -13)
 	else: s.slide = .72; s.rolling = false
 var from := Vector2.INF; var acted := false
+var ask_weather := ""   # for tests: always this weather
 var finger := 0   # the finger last put down. An iPhone gives every touch a new, large number, so it can't be assumed to be 0
 func _input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed(): Sound.begin()
@@ -308,6 +312,7 @@ func do_turn(d: int) -> void:   # turn the whole world 90 degrees so the new roa
 	world.swing(d)
 	if not next_leg:
 		next_leg = world.make_leg(s.next_theme)
+	if next_leg.theme == "street" and leg.theme != "street": world.roll_weather(lesson != null and not lesson.is_empty())
 	leg = next_leg; next_leg = null; world.legs.erase(leg); world.legs.append(leg); leg.n.visible = true; leg.n.position = Vector3(0, -Data.THEMES[leg.theme].floor, -Data.PH); leg.n.rotation = Vector3.ZERO
 	if lesson: lesson.o = {}   # the lesson lays its own obstacles
 	else: world.populate(-30, world.corner_z() + 24)
@@ -529,7 +534,7 @@ func step(rdt: float) -> void:
 				owl.pose(rdt * .3)
 		"over": s.t += rdt
 	world.fx_tick(rdt)
-	Sound.ambience(rdt, "" if on_stage() else leg.theme, mode, world.night, not s.boss.is_empty())
+	Sound.raining = world.weather == "rain"; Sound.ambience(rdt, "" if on_stage() else leg.theme, mode, world.night, not s.boss.is_empty())
 	if on_stage():
 		Sound.bed("waves", .06, rdt)
 	if mode == "run":

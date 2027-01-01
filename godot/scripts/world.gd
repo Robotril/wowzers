@@ -14,7 +14,7 @@ var legs: Array[Leg] = []; var last_variant := {}; var obs := []; var pool := {}
 var coins: Array[Coin] = []; var ups := []; var up_pool := {}; var coin_mm := MultiMesh.new(); var fx: Array[Fx] = []; var fxpool := {}; var mats := {}
 var sky := Node3D.new(); var life: Node3D; var sun := DirectionalLight3D.new(); var sea := MeshInstance3D.new(); var sea_m: ShaderMaterial; var sky_m: ShaderMaterial; var stars_m := ShaderMaterial.new(); var stars: MultiMeshInstance3D
 var stage: Node3D; var birds: Node3D; var reef: Node3D; var isles: Node3D; var beams: Node3D; var flies: Node3D; var moon: Node3D; var fins: Node3D; var jumpers: Node3D; var caustic := MeshInstance3D.new(); var foam: Material; var isle: Material; var beam: Material
-var drift := {}; var water_z := 0.0; var run_z := 0.0; var night := 0.0; var env := {}; var mover := {}; var lod_t := 0; var flat := false
+var drift := {}; var water_z := 0.0; var run_z := 0.0; var night := 0.0; var env := {}; var mover := {}; var lod_t := 0; var flat := false; var weather := "sun"; var wet := 1.0
 
 func setup(game: Game) -> void:
 	g = game; prop_info = read("props.json"); boxes = read("things.json"); extra = read("life.json")
@@ -38,9 +38,10 @@ func setup(game: Game) -> void:
 	cs.set_shader_parameter("m", tex(extra.glint)); cm.material = cs; caustic.mesh = cm; caustic.position = Vector3(0, .13, -35); sky.add_child(caustic)
 	stars_m.shader = load("res://shaders/stars.gdshader"); stars = many(420, func(i): var a := randf() * TAU; var e := .08 + randf() * 1.3; return [Vector3(cos(a) * cos(e) * 150, sin(e) * 120 + 6, sin(a) * cos(e) * 150 - 40), Color.WHITE], stars_m); sky.add_child(stars)
 	drifts("junk", 260, Data.FEST, {"size": .16, "fall": 1.2, "vary": .6, "sway": .6, "swayf": 3.0, "lo": 0.0, "hi": 9.0}, 9); drifts("forest", 90, [0x6a9e3a, 0x9cbf4a, 0xc9a43a, 0x4f7f2a], {"size": .2, "fall": .5, "vary": .6, "sway": .8, "swayf": 1.4, "lo": 0.0, "hi": 7.0}, 9); drifts("sea", 120, [0xffffff, 0xe6fbff], {"size": .14, "fall": -.6, "vary": 1.0, "sway": 0.0, "swayf": 1.0, "lo": -.6, "hi": 1.5}, 22)
+	var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); drift.rain = many(420, func(_i): return [Vector3(randf_range(-9, 9), randf_range(0, 10), randf_range(-34, 5)), Color.WHITE], rm); sky.add_child(drift.rain); drift.rain.visible = false
 	coin_mm.transform_format = MultiMesh.TRANSFORM_3D; coin_mm.mesh = load(A + "things/coin.res"); coin_mm.instance_count = COINS; coin_mm.visible_instance_count = 0; var cn := MultiMeshInstance3D.new(); cn.multimesh = coin_mm; cn.custom_aabb = AABB(Vector3(-9, -2, -250), Vector3(18, 12, 270)); cn.cast_shadow = 0; add_child(cn)
 	for k in ["top", "bot", "disk", "cloud", "tint", "sun_col", "sky", "ground", "beam"]: env[k] = Vector3.ONE * .7
-	env.merge({"near": 25.0, "far": 110.0, "light": .6, "sun": .9, "amt": 1.0}); environment(100.0)
+	env.merge({"near": 25.0, "far": 110.0, "light": .6, "sun": .9, "amt": 1.0, "disc": Vector2(1, 0)}); environment(100.0)
 func load_prop(k: String) -> void:   # a piece of scenery and its lighter copies for further away
 	for p in ["", "_lo", "_far"]:
 		var f: String = A + "props/" + k + p + ".res"
@@ -300,18 +301,21 @@ func seed_fins() -> void:
 	for i in fins.get_child_count():
 		fins.get_child(i).position = Vector3((1 if i % 2 else -1) * (9 + randf() * 7), 0, -12 - i * 22 - randf() * 8)
 func gset(k: String, v) -> void: RenderingServer.global_shader_parameter_set(k, v)
+func roll_weather(calm := false) -> void:
+	var r := randf(); weather = "sun" if calm or r < .5 else "fog" if r < .75 else "rain"
+	if g.ask_weather != "": weather = g.ask_weather
 func environment(dt: float) -> void:   # colours, fog and light follow the map you're on and the time of day
-	var on := g.on_stage(); var th: String = "beach" if on or not g.leg else g.leg.theme; var T: Dictionary = Data.SUNSET if on else Data.THEMES[th]; var k := 1 - exp(-2.5 * dt); var under := th in ["ocean", "forest"]; var c := .05 if g.mode == "menu" else g.s.cyc
+	var on := g.on_stage(); var th: String = "beach" if on or not g.leg else g.leg.theme; var T: Dictionary = Data.SUNSET if on else Data.WEATHER[weather] if th == "street" else Data.THEMES[th]; var k := 1 - exp(-2.5 * dt); var under := th in ["ocean", "forest"]; var c := .05 if g.mode == "menu" else g.s.cyc
 	night = Data.smooth(.44, .54, c) * (1 - Data.smooth(.85, .97, c)) * (.75 if under else 1.0); var dusk := maxf(0, 1 - absf(c - .47) / .07) + maxf(0, 1 - absf(c - .91) / .06) * .8
 	var MOON := Data.c3(0x8ea6ff); var NB := Data.c3(0x1b2452); var md: Array = Data.THEMES[th].mood
 	var to := func(key: String, v: Vector3) -> void: env[key] = env[key].lerp(v, k)
 	to.call("sky", Data.c3(md[0]).lerp(MOON, night * .6)); to.call("ground", Data.c3(md[1]).lerp(NB, night * .6)); to.call("beam", Data.c3(md[2]))
 	to.call("top", Data.c3(T.top).lerp(Data.c3(0x6a4c9c), dusk * .55).lerp(Data.c3(0x070b24), night * .9)); to.call("bot", Data.c3(T.bot).lerp(Data.c3(0xff9466), dusk * .55).lerp(NB, night * .85))
 	to.call("sun_col", Data.c3(T.get("sun_col", 0xfff4dc)).lerp(MOON, night)); to.call("disk", Data.c3(T.get("disk", 0xfff2a8))); to.call("cloud", Data.c3(T.get("cloud", 0xffffff)).lerp(NB, night * .7)); to.call("tint", Data.c3(T.get("sea", 0xffffff)).lerp(NB, night * .55))
-	env.near += (T.near - env.near) * k; env.far += (T.far * (1 - night * .25) - env.far) * k; env.light += (T.light * (1 - .45 * night) - env.light) * k; env.sun += (T.sun * (1 - .6 * night) - env.sun) * k; env.amt += ((0.0 if under else .85) - env.amt) * k
+	env.near += (T.near - env.near) * k; env.far += (T.far * (1 - night * .25) - env.far) * k; env.light += (T.light * (1 - .45 * night) - env.light) * k; env.sun += (T.sun * (1 - .6 * night) - env.sun) * k; env.amt += ((0.0 if under else float(T.get("clouds", .85))) - env.amt) * k
 	var skyc: Vector3 = env.top.lerp(env.bot, .45); gset("g_fog_c", env.bot); gset("g_fog_n", env.near); gset("g_fog_f", env.far); gset("g_sky", env.sky * env.light); gset("g_ground", env.ground * env.light); gset("g_sun", env.sun_col * env.sun); gset("g_skyc", skyc); gset("g_night", night); gset("g_off", -water_z); gset("g_flat", 1.0 if flat else 0.0)
 	gset("g_rim", env.disk.lerp(MOON, night).lerp(Vector3.ONE, .35) * .42 * (1 - .35 * night)); gset("g_time", g.clock)
-	sky_m.set_shader_parameter("top", env.top); sky_m.set_shader_parameter("bot", env.bot); sky_m.set_shader_parameter("sun_col", env.disk); sky_m.set_shader_parameter("cloud_col", env.cloud); sky_m.set_shader_parameter("cloud_amt", env.amt); sky_m.set_shader_parameter("t", g.s.t); sky_m.set_shader_parameter("sun_dir", sun_dir())
+	sky_m.set_shader_parameter("top", env.top); sky_m.set_shader_parameter("bot", env.bot); sky_m.set_shader_parameter("sun_col", env.disk); sky_m.set_shader_parameter("cloud_col", env.cloud); sky_m.set_shader_parameter("cloud_amt", env.amt); env.disc = env.disc.lerp(T.get("disc", Vector2(1, 0)), k); sky_m.set_shader_parameter("disc", env.disc); sky_m.set_shader_parameter("t", g.s.t); sky_m.set_shader_parameter("sun_dir", sun_dir())
 	sea_m.set_shader_parameter("sun_dir", Vector3(-.16, .12, -1).normalized() if on else Vector3(.25, .35, -1).normalized()); sea_m.set_shader_parameter("sun_col", env.disk); sea_m.set_shader_parameter("tint", env.tint)
 	moon.visible = night > .3; stars.visible = night > .02; stars_m.set_shader_parameter("op", night * .95); foam.set_shader_parameter("u_uvo", Vector2(sin(g.s.t * .9) * .09, sin(g.s.t * .23) * .05)); foam.set_shader_parameter("u_op", (.72 + cos(g.s.t * .9) * .2) * (1 - night * .55)); beam.set_shader_parameter("u_color", env.beam)
 	var water := th in ["beach", "wreck", "pigs"]
@@ -320,10 +324,11 @@ func environment(dt: float) -> void:   # colours, fog and light follow the map y
 	if isles.visible:
 		isle.set_shader_parameter("u_color", env.bot.lerp(Data.c3(0x2c6a78), .42 * (1 - night * .6)))
 	birds.visible = not under and night < .5; reef.visible = th == "ocean"; beams.visible = under and night < .6; caustic.visible = th == "ocean"; flies.visible = th == "forest"; fins.visible = th == "beach" and not on; stage.visible = on
+	drift.rain.visible = th == "street" and weather == "rain"; wet += ((2.1 if drift.rain.visible else 1.0) - wet) * k; gset("g_wet", wet)
 	drift.junk.visible = th == "junk"; drift.forest.visible = th == "forest"; drift.sea.visible = water
 	for l in legs: l.n.visible = not on
 	for o in obs: o.m.visible = not on
-func sun_dir() -> Vector3: return Vector3(-.16, .1, -1).normalized() if g.on_stage() else Vector3(40, 26, -130).normalized()
+func sun_dir() -> Vector3: return Vector3(-.16, .1, -1).normalized() if g.on_stage() else Vector3(11, 32, -130).normalized() if g.leg and g.leg.theme == "street" else Vector3(40, 26, -130).normalized()   # over Bay Street it stands in the gap between the shops
 func wildlife(dt: float, d: float) -> void:   # d: how far the world moved this frame
 	var now := g.clock; run_z += d
 	for k in drift:

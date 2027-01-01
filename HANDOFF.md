@@ -116,3 +116,6 @@ Every obstacle on every map was run into head on and from the side, slow and fas
 ## Credits
 
 Music and sound effects made with ElevenLabs, details in `CREDITS.md`. Characters and scenery made with Tripo. Movement from Mixamo.
+
+## Weather on Bay Street
+Sun (half the time), fog or rain is picked at random when a run starts on Bay Street and each time you come back to it. The introduction is always sunny. Looks: `WX` in `index.html`, `WEATHER` in `godot/scripts/data.gd`. Add `?weather=sun`, `fog` or `rain` to either address to see one.

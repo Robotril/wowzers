@@ -18,7 +18,7 @@ func _ready() -> void:
 	bank.creep = [load(S + "owl-creep.mp3"), .85]
 	for i in 20: var p := AudioStreamPlayer.new(); p.bus = &"Sfx"; add_child(p); pool.append(p)
 	for i in 2: var p := AudioStreamPlayer.new(); p.bus = &"Music"; add_child(p); decks.append(p)
-	for b in ["waves", "rumble", "air", "gulls"]:
+	for b in ["waves", "rumble", "air", "rain", "gulls"]:
 		var p := AudioStreamPlayer.new(); p.bus = &"Sfx"; var st: AudioStream = load(S + ("gulls.mp3" if b == "gulls" else "bed_" + b + ".wav"))
 		if st is AudioStreamMP3: st.loop = true
 		elif st is AudioStreamWAV: st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = int(st.get_length() * st.mix_rate)
@@ -68,10 +68,11 @@ func _process(dt: float) -> void:
 			duck_k = 1.0
 	if duck_t > 0 or duck_k < 1: volumes()
 	elif duck_t > -1: duck_t = -2.0; volumes()
+var raining := false
 func ambience(dt: float, th: String, mode: String, night: float, boss: bool) -> void:
 	if not started: return
 	var sea := th in ["beach", "pigs", "wreck"]; var t := clock
-	bed("waves", (.045 + .04 * maxf(0, sin(t * .55)) + .015 * sin(t * 1.7)) if sea else 0.0, dt); bed("rumble", {"street": .045, "ocean": .09, "junk": .025}.get(th, 0.0), dt); bed("air", .012 if th == "forest" else 0.0, dt); bed("gulls", .1 * (1 - night) if sea else 0.0, dt)
+	bed("waves", (.045 + .04 * maxf(0, sin(t * .55)) + .015 * sin(t * 1.7)) if sea else 0.0, dt); bed("rumble", {"street": .045, "ocean": .09, "junk": .025}.get(th, 0.0), dt); bed("air", .012 if th == "forest" else 0.0, dt); bed("rain", .05 if th == "street" and raining else 0.0, dt); bed("gulls", .1 * (1 - night) if sea else 0.0, dt)
 	ev -= dt
 	if ev <= 0:
 		ev = randf_range(.35, 1.4)

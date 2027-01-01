@@ -10,6 +10,11 @@ const THEMES := {
 	"junk":   {"name": "Junkanoo Parade", "top": 0x2d1b69, "bot": 0xff9f6e, "near": 22, "far": 100, "light": .62, "sun": .75, "sun_col": 0xffd2a8, "disk": 0xff7a3a, "cloud": 0xffa8c0, "mood": [0xffcadb, 0x7a4a6a, 0xffd6a0], "floor": .08},
 	"wreck":  {"name": "Pirate Shipwreck", "top": 0x3f5f7f, "bot": 0xc5d4da, "near": 16, "far": 85, "light": .66, "sun": .7, "sun_col": 0xe8eef2, "disk": 0xf2f2e6, "cloud": 0xdde3e8, "sea": 0xb8cdd2, "mood": [0xd0dce6, 0x6a5a4a, 0xe6eef2], "floor": .105},
 	"pigs":   {"name": "Pig Beach, Exuma", "top": 0x1a9fe0, "bot": 0xbfe9fb, "near": 28, "far": 120, "light": .6, "sun": .82, "sea": 0xc6fff6, "mood": [0xe8f8ff, 0xffe8c8, 0xffffff], "floor": .08}}
+# Bay Street's weather: picked at random when a run starts there and each time you come back to it
+const WEATHER := {
+	"sun":  {"top": 0x1d84dc, "bot": 0xa9dbf9, "near": 44, "far": 125, "light": .6, "sun": .95, "clouds": .4, "disc": Vector2(1, 1)},
+	"fog":  {"top": 0x93a8b6, "bot": 0xc6d1d6, "near": 11, "far": 74, "light": .72, "sun": .4, "sun_col": 0xf2efe6, "disk": 0x8a8674, "cloud": 0xd4dce0, "clouds": .25},
+	"rain": {"top": 0x46596b, "bot": 0x8d9eaa, "near": 17, "far": 86, "light": .66, "sun": .34, "sun_col": 0xdfe8f0, "disk": 0x2c3338, "cloud": 0x7f8d99, "clouds": 1.0, "disc": Vector2(0, 0)}}
 const SUNSET := {"top": 0x3b6fc0, "bot": 0xffa878, "near": 40, "far": 150, "light": .7, "sun": .85, "sun_col": 0xffd0a0, "disk": 0xffc060, "cloud": 0xffb9a0, "sea": 0xffe6d6}
 # [id, name, metres needed to open it]
 const MAPS := [["mix", "Mix", 0], ["beach", "Shoreline", 0], ["street", "Bay Street", 0], ["forest", "Mangrove", 1000], ["ocean", "Coral Reef", 2500], ["junk", "Junkanoo", 4000], ["wreck", "Shipwreck", 6500], ["pigs", "Pig Beach", 10000]]

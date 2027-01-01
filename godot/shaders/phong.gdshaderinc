@@ -1,6 +1,6 @@
 // The look of the original game. Its colours were mixed directly in screen (sRGB) values, so everything here is worked out the same way
 // and handed over as screen values, which is what this renderer takes for emission (light passes want linear, hence lin). The sun arrives as a second pass that adds onto the first.
-global uniform vec3 g_fog_c; global uniform float g_fog_n; global uniform float g_fog_f;
+global uniform float g_wet; global uniform vec3 g_fog_c; global uniform float g_fog_n; global uniform float g_fog_f;
 global uniform vec3 g_sky; global uniform vec3 g_ground; global uniform vec3 g_sun; global uniform float g_flat;
 global uniform vec3 g_rim; global uniform vec3 g_skyc; global uniform float g_time; global uniform float g_crowd; global uniform float g_night;
 const vec3 SUN_DIR = vec3(0.3643, 0.8328, 0.4164);
@@ -144,7 +144,7 @@ void fragment() {
 	#endif
 	vec3 c = alb * mix(g_ground, g_sky, 0.5 * wy + 0.5) + emis;
 	#ifdef WET
-	wet = pow(1.0 - facing, 3.0) * (u_wetk.x + u_wetk.y * smoothstep(0.46, 0.62, texture(u_wet, UV * 0.11).r));
+	wet = min(1.0, pow(1.0 - facing, 3.0) * g_wet * (u_wetk.x + u_wetk.y * smoothstep(0.46, 0.62, texture(u_wet, UV * 0.11).r)));
 	#endif
 	if (g_flat > 0.5) c += sunlight(N, normalize((VIEW_MATRIX * vec4(SUN_DIR, 0.0)).xyz), V, alb, ss);
 	c = mix(mix(c, g_skyc, wet), g_fog_c, fog); v_k = (1.0 - wet) * (1.0 - fog);

@@ -24,4 +24,6 @@ Read on 31 December 2026 at elevenlabs.io/sound-effects-terms (updated 18 Decemb
 
 ## Not sound
 
+Rain (`godot/assets/sfx/bed_rain.wav`, and the same in the web version): filtered noise made by code in this project. No outside source.
+
 End-screen drawings (`art/*.webp`): ten pictures made for this game with ElevenLabs image generation (model gpt-image-2.5-sunburst), 31 December 2026; marks that looked like shoe brands were painted out. Commercial use needs a paid plan. Characters and scenery: Tripo (check the plan allows commercial use). Movement: Adobe Mixamo, fine inside a game, but the raw files may not be passed on, so they are not in this repository. Lettering: Spicy Rice and Overlock, SIL Open Font License.
