@@ -51,7 +51,10 @@ func prop(k: String, p := "") -> Mesh:
 func read(f: String): return JSON.parse_string(FileAccess.get_file_as_string(A + f))
 func tex(n: String) -> Texture2D: return load(A + "tex/" + n + ".webp")
 func shader(n: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/" + n + ".gdshader"); return m
-func code(c: String) -> Shader: var s := Shader.new(); s.code = c; return s
+var codes := {}   # each small shader is built once and shared
+func code(c: String) -> Shader:
+	if not codes.has(c): var s := Shader.new(); s.code = c; codes[c] = s
+	return codes[c]
 func huge(n: GeometryInstance3D) -> void: n.custom_aabb = AABB(Vector3.ONE * -900, Vector3.ONE * 1800); n.cast_shadow = 0
 func signed(a: float, b: float) -> float: return randf_range(a, b) * (1 if randf() < .5 else -1)
 func flat_mat(hex: int, solid := false) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/gen/basic_nz_shadows_disabled_blend_fog.gdshader"); m.set_shader_parameter("u_color", Data.c3(hex)); m.set_shader_parameter("u_op", 1.0 if solid else .9); return m

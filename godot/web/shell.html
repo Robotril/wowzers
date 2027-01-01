@@ -35,7 +35,8 @@ window.fetch = async (u, o) => {
 window.songs = (() => {
   const files = ["steel-pan-sunrise", "soca-shoreline", "sunset-marimba", "junkanoo-night"], FADE = 5, decks = []; let order = [], now = "", ac, out, vol = .8, on = -1, want = false, busy = false;
   const next = () => { if (!order.length) { order = files.map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (order[0] === now) order.push(order.shift()); } return order.shift(); };
-  const cue = d => { d.name = next(); d.el.src = "music/" + d.name + ".mp3"; d.el.load(); };
+  let first = null; const early = () => { if (first || ac) return; const n = next(); first = { n, url: "music/" + n + ".mp3" }; get(first.url).then(r => r.ok ? r.blob() : null).then(b => { if (b && first) first.url = URL.createObjectURL(b); }).catch(() => {}); };   // the opening song is here before you touch anything, so it starts at once
+  const cue = d => { if (first) { d.name = first.n; d.el.src = first.url; first = null; d.el.load(); return; } d.name = next(); d.el.src = "music/" + d.name + ".mp3"; d.el.load(); };
   const ramp = (d, to, secs) => { const t = ac.currentTime, a = d.g.gain.value, c = new Float32Array(24); for (let i = 0; i < 24; i++) { const x = i / 23 * Math.PI / 2; c[i] = to > a ? a + (to - a) * Math.sin(x) : to + (a - to) * Math.cos(x); } d.g.gain.cancelScheduledValues(t); d.g.gain.setValueCurveAtTime(c, t + .01, secs); };
   function cross(hard) {
     if (busy) return; busy = true; const a = decks[on], b = decks[1 - on], f = hard ? .3 : FADE; b.el.currentTime = 0;
@@ -51,11 +52,13 @@ window.songs = (() => {
       cue(decks[0]);
     }
     ac.resume(); const d = decks[0];
-    d.el.play().then(() => { if (on >= 0) return; on = 0; now = d.name; ramp(d, 1, 1.6); const w = decks[1]; cue(w); w.el.play().then(() => { if (on === 0) { w.el.pause(); w.el.currentTime = 0; } }).catch(() => {}); }).catch(() => {});   // the waiting player is unlocked by the same tap (iPhones need that)
+    d.el.play().then(() => { if (on >= 0) return; on = 0; now = d.name; ramp(d, 1, .25); const w = decks[1]; cue(w); w.el.play().then(() => { if (on === 0) { w.el.pause(); w.el.currentTime = 0; } }).catch(() => {}); }).catch(() => {});   // the waiting player is unlocked by the same tap (iPhones need that)
   }
-  for (const e of ["pointerup", "touchend", "keydown", "click"]) addEventListener(e, () => { want = true; play(); }, true);
+  for (const e of ["pointerdown", "pointerup", "touchend", "keydown", "click"]) addEventListener(e, () => { want = true; play(); }, true);
   document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) { for (const d of decks) d.el.pause(); ac.suspend(); } else { ac.resume(); if (on >= 0) decks[on].el.play().catch(() => {}); } });
-  return { begin() { want = true; play(); }, volume(v) { vol = v; if (out) out.gain.setTargetAtTime(v, ac.currentTime, .06); }, get now() { return on < 0 ? "" : now; } };
+  // Browsers that let a page play sound straight away get the music without a touch; the others (iPhones among them) refuse until the first one
+  const auto = () => { if (on >= 0 || document.hidden) return; const a = new Audio(first ? first.url : ""); a.volume = .001; a.play().then(() => { a.pause(); want = true; play(); }).catch(() => {}); };
+  return { early, auto, begin() { want = true; play(); }, volume(v) { vol = v; if (out) out.gain.setTargetAtTime(v, ac.currentTime, .06); }, get now() { return on < 0 ? "" : now; } };
 })();
 </script>
 <script src="$GODOT_URL"></script>
@@ -64,8 +67,8 @@ const load = document.getElementById("load"), bar = load.querySelector("i"), eng
 const fail = t => { load.hidden = false; load.textContent = t; };
 if (!("DecompressionStream" in window) || !Engine.isWebGLAvailable(2)) fail("This browser is too old for the game. Update it, or try another one.");
 else {
-  window.onMark = m => { if (m === "home") load.hidden = true; };   // the game says when the home screen is up
-  engine.startGame({ onProgress: (n, all) => { if (all) { const k = Math.min(1, n / all); if (k === 1) bar.style.transitionDuration = "6s"; bar.style.transform = "scaleX(" + (k === 1 ? 1 : k * .85) + ")"; } } }).catch(e => { console.error(e); fail("The game didn't load. Check your connection, then reload the page."); });
+  window.onMark = m => { if (m === "home") { load.hidden = true; songs.early(); songs.auto(); } };   // the game says when the home screen is up
+  engine.startGame({ onProgress: (n, all) => { if (all) { if (n >= all) songs.early(); const k = Math.min(1, n / all); if (k === 1) bar.style.transitionDuration = "6s"; bar.style.transform = "scaleX(" + (k === 1 ? 1 : k * .85) + ")"; } } }).catch(e => { console.error(e); fail("The game didn't load. Check your connection, then reload the page."); });
 }
 </script>
 </body>

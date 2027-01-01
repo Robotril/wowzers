@@ -2,7 +2,8 @@ class_name Post
 extends Control
 # The 3D picture is drawn to its own surface, at a size the device can keep up with, then graded: glow, sun shafts, colour, a hint of speed blur.
 var g: Game; var bright := SubViewport.new(); var blur := [SubViewport.new(), SubViewport.new()]; var rects := []; var grade := ShaderMaterial.new(); var show := TextureRect.new(); var mb := 0.0
-var budget := 1.0; var slow := 0; var fast := 0; var acc := 0.0; var frames := 0; var low := false; var sizes := Vector2i.ZERO
+var budget := 1.0; var slow := 0; var fast := 0; var acc := 0.0; var frames := 0; var low := false; var prev := 0.0; var f0 := 0.0; var capped := false   # what "Auto" has learnt about this device
+var sizes := Vector2i.ZERO
 func setup(game: Game) -> void:
 	g = game; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; g.view.own_world_3d = true; g.view.msaa_3d = Viewport.MSAA_DISABLED; g.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS; g.view.positional_shadow_atlas_size = 0; g.view.handle_input_locally = false; add_child(g.view)
 	pass_(bright, "bright", g.view); pass_(blur[0], "blur", bright); pass_(blur[1], "blur", blur[0])
@@ -24,14 +25,17 @@ func tick(dt: float) -> void:
 	if not g.cam.is_position_behind(at): uv = g.cam.unproject_position(at) / Vector2(g.view.size); see = maxf(0, 1 - maxf(0, maxf(absf(uv.x * 2 - 1), absf(uv.y * 2 - 1)) - .9) * 2)
 	grade.set_shader_parameter("sun_p", Vector3(uv.x, uv.y, see * .02 * (1 - g.world.night)))
 	if Save.gfx == "auto" and g.mode == "run":   # "Auto" watches the real frame rate for a few seconds at a time and settles on a size that runs smoothly
-		acc += get_process_delta_time(); frames += 1
-		if acc > 2.5:
+		var d_ := get_process_delta_time(); var odd := d_ > .06 and prev < .06; prev = d_
+		if odd: return   # one long frame is a hiccup, not a slow device
+		acc += d_; frames += 1
+		if acc > 1.2:
 			var f := frames / acc; acc = 0; frames = 0
-			if f < 48 and budget > .3:
+			if f < 55 and budget > .3 and not capped:
 				slow += 1
-				fast = 0
 				if slow > 1:
 					slow = 0
-					budget *= .72
+					if budget == 1: f0 = f
+					if budget < .5 and f < f0 + 2: capped = true; budget = 1.0   # smaller pictures don't help (the phone is saving power, say): keep it sharp
+					else: budget *= .8 if f > 45 else .65
 					fit()
 			else: slow = 0

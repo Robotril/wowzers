@@ -363,7 +363,8 @@ window.__boot = function () {
   const Music = {
     files: ["steel-pan-sunrise", "soca-shoreline", "sunset-marimba", "junkanoo-night"], order: [], decks: [], on: -1, fade: 5, busy: false, plain: false,
     next() { if (!this.order.length) { const last = this.now; this.order = [...this.files]; for (let i = 3; i > 0; i--) { const j = (R() * (i + 1)) | 0; [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; } if (this.order[0] === last) this.order.push(this.order.shift()); } return this.order.shift(); },
-    cue(d) { d.name = this.next(); d.el.src = "music/" + d.name + ".mp3"; d.el.preload = "auto"; d.el.load(); },
+    first: null, early() { const n = this.next(); this.first = { n, url: "music/" + n + ".mp3" }; fetch(this.first.url, { priority: "low" }).then(r => r.ok ? r.blob() : null).then(b => { if (b && this.first) this.first.url = URL.createObjectURL(b); autoMusic(); }).catch(() => {}); },   // the opening song is here before you touch anything, so it starts at once
+    cue(d) { if (this.first) { d.name = this.first.n; d.el.src = this.first.url; this.first = null; d.el.load(); return; } d.name = this.next(); d.el.src = "music/" + d.name + ".mp3"; d.el.preload = "auto"; d.el.load(); },
     init() {
       if (this.decks.length) return;
       for (let i = 0; i < 2; i++) { const el = new Audio(), d = { el, g: null, k: 0 }; el.preload = "auto"; el.playsInline = true;
@@ -382,7 +383,7 @@ window.__boot = function () {
     },
     play() {
       this.init(); if (this.on >= 0) { const d = this.decks[this.on]; if (d.el.paused) d.el.play().catch(() => {}); return; }
-      const d = this.decks[0]; d.el.play().then(() => { if (this.on >= 0) return; this.on = 0; this.now = d.name; this.ramp(d, 1, 1.6);
+      const d = this.decks[0]; d.el.play().then(() => { if (this.on >= 0) return; this.on = 0; this.now = d.name; this.ramp(d, 1, .25);
         const w = this.decks[1]; this.cue(w); w.el.play().then(() => { if (this.on === 0) { w.el.pause(); w.el.currentTime = 0; } }).catch(() => {}); }).catch(() => {});   // the waiting player is unlocked by the same tap (iPhones need that)
     },
     cross(hard) {
@@ -410,7 +411,10 @@ window.__boot = function () {
   }
   // the music starts with your first tap or key press, on the home screen
   const firstTouch = () => { playAmbient(); if (Music.on >= 0 || !Music.decks.length) return; };
-  for (const ev of ["click", "keydown", "touchend"]) addEventListener(ev, function go() { firstTouch(); if (Music.on >= 0) removeEventListener(ev, go); }, { passive: true });
+  for (const ev of ["pointerdown", "pointerup", "click", "keydown", "touchend"]) addEventListener(ev, function go() { firstTouch(); if (Music.on >= 0 && ac && ac.state === "running") removeEventListener(ev, go, true); }, { passive: true, capture: true });
+  // Browsers that let a page play sound straight away get the music without a touch; the others (iPhones among them) refuse until the first one
+  Music.early();
+  function autoMusic() { if (Music.on >= 0 || document.hidden) return; const a = new Audio(Music.first ? Music.first.url : ""); a.volume = .001; a.play().then(() => { a.pause(); firstTouch(); }).catch(() => {}); }
   function creepSfx() {   // the owl's creepy crescendo: on first appearance and whenever it closes in
     const now = performance.now() / 1000; if (muted || now - lastCreep < 9) return; lastCreep = now;
     try { creep.currentTime = 0; creep.play().catch(() => {}); } catch (e) {}
@@ -3216,7 +3220,7 @@ window.__boot = function () {
   const distEl = $("dist"), hbest = $("hudbest"), owlFill = $("owlfill"), hudV = {};
   // render resolution: phones get up to 2.25x (an iPhone screen is 3x, and 1.75x looked grainy there); steps down only if frames really drag
   const DPR = devicePixelRatio || 1, prMin = DPR >= 2 ? 1.5 : 1;
-  let pr = Math.min(DPR, touchDev ? 2.25 : 2), pfT = 0, pfN = 0, pfPrev = 0, budgetK = 1;
+  let pr = Math.min(DPR, touchDev ? 2.25 : 2), pfT = 0, pfN = 0, pfPrev = 0, pfLast = 0, budgetK = 1;
   // total pixels drawn per frame: big laptop/desktop screens (or scaled-down displays) would otherwise render millions of pixels
   const pxBudget = () => (set.gfx === "high" ? 3.2e6 : set.gfx === "low" ? .7e6 : weakGPU ? .75e6 : touchDev ? 2.2e6 : 1.5e6) * budgetK;
   let shadowsLeaving = false;
@@ -3247,10 +3251,11 @@ window.__boot = function () {
   function perf(t) {
     if (set.gfx !== "auto") return;
     const d = t - pfPrev; pfPrev = t; if (d <= 0 || d > 250 || (mode !== "run" && mode !== "menu")) { pfT = pfN = 0; return; }
+    const odd = d > 60 && pfLast < 60; pfLast = d; if (odd) return;   // one long frame is a hiccup, not a slow device
     pfT += d; pfN++;
     if (pfT < 1200) return;
     const avg = pfT / pfN; pfT = pfN = 0;
-    if (avg > 18) { let n = avg > 28 ? 2 : 1; for (const st of perfSteps) { if (n <= 0) break; if (st()) { n--; try { localStorage.setItem("idPerf", JSON.stringify({ n: perfSteps.indexOf(st) + 1, at: Date.now() })); } catch (e) {} } } }
+    if (avg > 17.5) { let n = avg > 28 ? 2 : 1; for (const st of perfSteps) { if (n <= 0) break; if (st()) { n--; try { localStorage.setItem("idPerf", JSON.stringify({ n: perfSteps.indexOf(st) + 1, at: Date.now() })); } catch (e) {} } } }
   }
   function recallPerf() {   // what this device settled on last time (kept for three days), so a run doesn't begin by stuttering its way down again
     if (set.gfx !== "auto") return; let k = null; try { k = JSON.parse(localStorage.getItem("idPerf")); } catch (e) {}
@@ -3260,6 +3265,7 @@ window.__boot = function () {
   const warmSc = new T.Scene(), ringG0 = new T.BufferGeometry(); let warmQ = [], warmSeen = new Set(), warmOn = false;
   function warmAdd(root) { root.traverse(o => { if (!o.material || o.isSprite) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
     const key = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.isInstancedMesh && o.instanceColor ? "c" : "") + (o.isSkinnedMesh ? "s" : "") + o.receiveShadow; if (!warmSeen.has(key)) { warmSeen.add(key); warmQ.push([o, m]); } } }); }
+  for (const o of [lineup, stage, ...sky.children]) { const u = o.updateMatrixWorld; o.updateMatrixWorld = function (f) { if (this.visible) u.call(this, f); }; }   // what is out of sight costs nothing
   function warm() { warmOn = true; warmSeen.clear(); warmQ = []; warmJob = warmList(); }
   let warmJob = null;
   const oneRT = new T.WebGLRenderTarget(1, 1), upSeen = new WeakSet();
@@ -3270,6 +3276,7 @@ window.__boot = function () {
   }
   function* legAhead(len, back, theme) {   // build the next stretch, then hand it to the graphics chip one piece at a time
     const L = yield* legSteps(len, back, theme), list = []; L.g.updateMatrixWorld(true); L.g.traverse(o => { if (o.isMesh) list.push(o); });
+    for (const k in TPL) if (k.startsWith(theme + "-") && k.endsWith("v" + obsVer)) TPL[k].traverse(o => { if (o.isMesh && !upSeen.has(o.geometry)) { upSeen.add(o.geometry); list.push(o); } });
     for (const o of list) { const kids = o.children; o.children = []; upload(o); o.children = kids; yield; }
     return L;
   }

@@ -31,8 +31,14 @@ func warm_some(n: int) -> bool:   # draw each kind of material once, too small t
 		Later.warmed[sig] = true; n -= 1; var o: GeometryInstance3D
 		if "prop" in sig or "body" in sig:   # these are drawn as a crowd
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D()); mm.set_instance_custom_data(0, Color(0, 0, 1, 0)); o = MultiMeshInstance3D.new(); o.multimesh = mm
-		else: o = MeshInstance3D.new(); o.mesh = q
+			hold.add_child(o); o.material_override = m; o.cast_shadow = 1   # and some of them one at a time too
+		o = MeshInstance3D.new(); o.mesh = q
 		o.material_override = m; o.cast_shadow = 0 if "/basic" in sig else 1; hold.add_child(o)
+	if not left and not Later.warmed.has("own"):   # the ones made in code: road paint, shadow under your feet, light on the sea floor
+		Later.warmed.own = true
+		for i in 4:
+			if not marks.has(i): mark(i, 0, 0); marks[i].visible = false
+		for m in [marks[0].mesh.material, shade.mesh.material, world.caustic.mesh.material]: var o := MeshInstance3D.new(); o.mesh = q; o.material_override = m; o.cast_shadow = 0; hold.add_child(o)
 	await get_tree().process_frame; await get_tree().process_frame; hold.queue_free(); return left
 func on_stage() -> bool: return mode in ["menu", "load"] and preview == ""
 func pick_theme(cur := "") -> String:
