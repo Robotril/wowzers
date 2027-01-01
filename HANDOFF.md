@@ -100,6 +100,8 @@ GitHub Pages updates when `main` is pushed. For Cloudflare, add new files to git
 CLOUDFLARE_ACCOUNT_ID=<account id> CLOUDFLARE_API_TOKEN=<token> python3 cloudflare/deploy.py
 ```
 
+The web game has two addresses, updated together by that script: https://island-dash.potcake.workers.dev and https://island-dash-53o.pages.dev (some networks and apps block `workers.dev`). Each address keeps its own saved progress in a browser.
+
 When a model or sound changes but keeps its name, raise the `?2` after it in `index.html`, or returning players keep the old one for a day. A new file type must be added to `TYPES` in that script. Keep the token out of the repository.
 
 ## Saved on the player's device

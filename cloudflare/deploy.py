@@ -46,3 +46,12 @@ form = (f'--{b}\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Ty
 call("PUT", f"/workers/scripts/{NAME}", form, "multipart/form-data; boundary=" + b)
 call("POST", f"/workers/scripts/{NAME}/subdomain", {"enabled": True, "previews_enabled": False})
 print(f"live: https://{NAME}.{call('GET', '/workers/subdomain')['result']['subdomain']}.workers.dev")
+
+# The web game also has a second address, for networks and apps that block workers.dev. Same code, same stored files.
+if not GODOT:
+    call("PATCH", f"/pages/projects/{NAME}", {"deployment_configs": {"production": {"kv_namespaces": {"FILES": {"namespace_id": ns}}, "compatibility_date": "2025-01-01"}}})
+    b = uuid.uuid4().hex; code = open(os.path.join(ROOT, "cloudflare", "worker.js")).read().replace("/*MANIFEST*/{}", json.dumps(manifest))
+    part = lambda n, v, f="", t="": f'--{b}\r\nContent-Disposition: form-data; name="{n}"{f}\r\n{t}\r\n{v}\r\n'
+    form = part("manifest", "{}") + part("branch", "main") + part("_worker.js", code, '; filename="_worker.js"', "Content-Type: application/javascript+module\r\n") + f"--{b}--\r\n"
+    call("POST", f"/pages/projects/{NAME}/deployments", form.encode(), f"multipart/form-data; boundary={b}")
+    print("live: https://" + call("GET", f"/pages/projects/{NAME}")["result"]["subdomain"])
