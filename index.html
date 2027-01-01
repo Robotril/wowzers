@@ -185,6 +185,8 @@
   #over .sheet { padding:0; } .obody { padding:1.1rem 1.6rem 1.7rem; }
   #opic { display:block; width:100%; height:auto; aspect-ratio:3/2; max-height:38vh; object-fit:cover; background:#17395c; }
   @media (min-aspect-ratio:1) { #over .sheet { display:grid; align-items:stretch; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); width:min(60rem,100%); } #opic { height:100%; max-height:none; aspect-ratio:auto; } .obody { align-self:center; } }
+  @media (max-aspect-ratio:1) { #over { padding:.8rem; } #over .sheet { display:flex; flex-direction:column; } #opic { flex:0 1 auto; min-height:6rem; } .obody { flex:none; } }   /* the picture gives way, so score and buttons always fit without scrolling */
+  @media (max-aspect-ratio:1) and (max-height:780px) { .obody { padding:.9rem 1.4rem 1.2rem; } #over #otitle { font-size:1.9rem; } #over #odist { font-size:3.5rem; } #over .ostats { margin-top:.6rem; } #over #ocoins, #over #onew, #over #onext { margin-top:.7rem; font-size:1.05rem; } #over .orow { margin-top:1rem; } #over .orow .play { min-height:3.7rem; } }
   @media (max-aspect-ratio:1) and (max-height:640px) { #opic { max-height:19vh; object-position:50% 30%; } .obody { padding:.8rem 1.2rem 1rem; } #over #otitle { font-size:1.7rem; } #over #odist { font-size:3rem; } #over .ostats { margin-top:.5rem; } #over .orow, #over #ocoins, #over #onew, #over #onext { margin-top:.6rem; } }
   @media (max-height:560px) and (min-aspect-ratio:1) { #over .sheet { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); width:min(52rem,100%); } #opic { height:100%; max-height:none; aspect-ratio:auto; } .obody { padding:.6rem 1.2rem .8rem; } #over #otitle { font-size:1.7rem; } #over #odist { font-size:2.5rem; } #over .ostats { margin-top:.3rem; } #over #ocoins, #over #onew, #over #onext, #over .orow { margin-top:.45rem; } #over #ocoins { font-size:1.05rem; } #over .orow button { min-height:0; padding-top:.7rem; padding-bottom:.7rem; } }
   #otitle { margin:0; font-size:clamp(1.9rem,8.6vw,3.3rem); line-height:1; }
@@ -192,7 +194,7 @@
   .ostats { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; margin:1.3rem 0 0; font-variant-numeric:tabular-nums; }
   .ostats b { font-family:"Spicy Rice",sans-serif; font-weight:400; line-height:.85; } #odist { font-size:clamp(4rem,18vw,5.8rem); } .ostats span { font-size:1.15rem; }
   .ostats .bst { text-align:right; line-height:1.2; } #obest { font-size:1.5rem; line-height:1; }
-  #ocoins { display:flex; align-items:center; gap:.6rem; margin:1rem 0 0; font-size:1.2rem; font-variant-numeric:tabular-nums; }
+  #ocoins i { flex:none; } #ocoins { display:flex; align-items:center; gap:.6rem; margin:1rem 0 0; font-size:1.2rem; font-variant-numeric:tabular-nums; }
   #onew, #onext { display:block; margin-top:1rem; padding:.6rem .8rem; font-size:1.05rem; line-height:1.3; } #onew { background:var(--gold); color:var(--ink); border-radius:.8rem; } #onext { background:#17395c; border-radius:.8rem; }
   .orow { display:flex; gap:.8rem; margin-top:1.3rem; } .orow .play { flex:1; font-size:clamp(1.4rem,5.8vw,1.8rem); padding-left:.6rem; padding-right:.6rem; white-space:nowrap; }
   .ghost { border-radius:3rem; padding:.5rem 1.3rem; background:#fff; color:var(--ink); font-size:1.4rem; } .ghost:hover { background:var(--pale); }
