@@ -32,6 +32,7 @@ A Bahamas-themed 3D endless runner that plays in the browser. No build step: ope
 | `CREDITS.md` | Where every sound comes from and its licence. Keep it up to date for the App Store |
 | `sfx/`, `gulls.mp3`, `owl-creep.mp3` | Sound effects and ambience |
 | `maps/` | Location thumbnails |
+| `UNITY-HANDOFF.md` | Everything needed to rebuild the game in Unity |
 | `cloudflare/` | Publishing script and the small worker that serves the files |
 | `music-10min.mp3`, `tropical-loop.wav` | Old music, no longer used or published. Safe to delete |
 
